@@ -77,9 +77,8 @@
                     <VBox spacing="10">
                         <Label text="Find a shelter"
                             styleClass="section-title"/>
-                        <Label text="No shelter information available yet."
-                            wrapText="true"
-                            styleClass="muted"/>
+                        <Button text="Find shelters near your location →" onAction="#showShelters"
+                                maxWidth="Infinity" styleClass="latest-request-link"/>
                     </VBox>
                 </VBox>
             </content>
@@ -103,7 +102,7 @@
                     </VBox>
                 </graphic>
             </Button>
-            <Button minWidth="0" prefWidth="0" maxWidth="Infinity" minHeight="44" prefHeight="44" maxHeight="44" HBox.hgrow="ALWAYS" styleClass="nav-button" onAction="#refresh" accessibleText="Shelters">
+            <Button minWidth="0" prefWidth="0" maxWidth="Infinity" minHeight="44" prefHeight="44" maxHeight="44" HBox.hgrow="ALWAYS" styleClass="nav-button" onAction="#showShelters" accessibleText="Shelters">
                 <graphic>
                     <VBox alignment="CENTER" spacing="5">
                         <SVGPath content="M 2 10 L 12 2 L 22 10 M 5 8 L 5 22 L 10 22 L 10 14 L 14 14 L 14 22 L 19 22 L 19 8" styleClass="icon"/>

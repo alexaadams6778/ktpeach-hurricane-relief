@@ -72,6 +72,11 @@ public class HomeController {
     }
 
     @FXML
+    private void showShelters() throws IOException {
+        App.setRoot("shelters");
+    }
+
+    @FXML
     private void showRequestStatus() throws IOException {
         if (HurricaneReliefSystem.getInstance().getLatestRequestForCurrentUser() != null) {
             App.setRoot("request-status");

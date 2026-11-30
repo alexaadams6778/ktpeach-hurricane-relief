@@ -332,59 +332,101 @@
 .status-home-button {
     -fx-content-display: text-only;
 }
-
-/* Recent request card */
+/* Compact request photo picker and resident home request preview. */
+.login-root .photo-button {
+    -fx-min-height: 80;
+    -fx-pref-height: 80;
+    -fx-max-height: 80;
+}
 .home-root .latest-request-card {
     -fx-background-color: white;
     -fx-background-radius: 16;
     -fx-border-color: #d7e1da;
     -fx-border-radius: 16;
-    -fx-border-width: 1;
-    -fx-padding: 18;
-    -fx-spacing: 14;
-    -fx-effect: dropshadow(
-        gaussian, rgba(23, 63, 57, 0.08), 12, 0, 0, 3
-    );
+    -fx-padding: 16;
 }
-
-.home-root .latest-request-caption {
-    -fx-font-size: 9px;
-    -fx-font-weight: bold;
-    -fx-text-fill: #687f78;
-}
-
-.home-root .latest-request-title {
-    -fx-font-size: 17px;
-    -fx-font-weight: bold;
-    -fx-text-fill: #173f39;
-}
-
+.home-root .latest-request-caption { -fx-font-size: 9px; -fx-font-weight: bold; -fx-text-fill: #687f78; }
+.home-root .latest-request-title { -fx-font-size: 15px; -fx-font-weight: bold; }
 .home-root .latest-request-status {
     -fx-background-color: #e8efe5;
     -fx-background-radius: 20;
     -fx-text-fill: #17574d;
-    -fx-font-size: 11px;
-    -fx-font-weight: bold;
-    -fx-padding: 6 12;
-}
-
-.home-root .latest-request-urgency {
-    -fx-background-color: #fbe9de;
-    -fx-background-radius: 20;
-    -fx-text-fill: #87500d;
     -fx-font-size: 10px;
     -fx-padding: 6 10;
 }
-
+.home-root .latest-request-urgency { -fx-font-size: 10px; -fx-text-fill: #87500d; }
 .home-root .latest-request-link {
-    -fx-background-color: #e8efe5;
-    -fx-background-radius: 10;
+    -fx-background-color: transparent;
     -fx-text-fill: #17574d;
-    -fx-font-weight: bold;
     -fx-alignment: center-left;
-    -fx-padding: 10 12;
+    -fx-padding: 6 0;
+    -fx-min-height: 32;
 }
+.home-root .latest-request-link:hover { -fx-underline: true; }
 
-.home-root .latest-request-link:hover {
-    -fx-background-color: #dce8d8;
+/* Recent-request refinements already approved for the resident home. */
+.home-root .latest-request-card { -fx-padding: 18; -fx-spacing: 14; -fx-effect: dropshadow(gaussian, rgba(23, 63, 57, 0.08), 12, 0, 0, 3); }
+.home-root .latest-request-title { -fx-font-size: 17px; }
+.home-root .latest-request-status { -fx-font-size: 11px; -fx-font-weight: bold; -fx-padding: 6 12; }
+.home-root .latest-request-urgency { -fx-background-color: #fbe9de; -fx-background-radius: 20; -fx-padding: 6 10; }
+.home-root .latest-request-link { -fx-background-color: #e8efe5; -fx-background-radius: 10; -fx-font-weight: bold; -fx-padding: 10 12; }
+.home-root .latest-request-link:hover { -fx-background-color: #dce8d8; }
+
+/* Shelter list and details share existing colors, branding and bottom navigation. */
+.shelter-root .shelter-header { -fx-padding: 20 22 26 22; }
+.shelter-root .shelter-page-title { -fx-font-size: 26px; -fx-font-weight: bold; }
+.shelter-root .shelter-content { -fx-padding: 18 22 24 22; }
+.shelter-root .shelter-location-bar, .shelter-root .shelter-info-card {
+    -fx-background-color: white;
+    -fx-background-radius: 14;
+    -fx-border-color: #d7e1da;
+    -fx-border-radius: 14;
+    -fx-padding: 14;
 }
+.shelter-root .shelter-location-title { -fx-font-size: 13px; -fx-font-weight: bold; }
+.shelter-root .shelter-change-link { -fx-text-fill: #17574d; -fx-font-size: 11px; -fx-font-weight: bold; -fx-padding: 2 0; }
+.shelter-root .shelter-filter {
+    -fx-background-color: white;
+    -fx-background-radius: 20;
+    -fx-border-color: #adc4ba;
+    -fx-border-radius: 20;
+    -fx-text-fill: #17574d;
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+    -fx-padding: 8 9;
+    -fx-min-height: 32;
+    -fx-cursor: hand;
+}
+.shelter-root .shelter-filter:selected { -fx-background-color: #17574d; -fx-text-fill: white; -fx-border-color: #17574d; }
+.shelter-root .shelter-filter:hover { -fx-border-color: #173f39; }
+.shelter-root .shelter-filter:focused { -fx-border-color: #87500d; }
+.shelter-root .shelter-sort-label { -fx-font-size: 9px; -fx-text-fill: #687f78; }
+.shelter-root .shelter-result-card {
+    -fx-background-color: white;
+    -fx-background-radius: 16;
+    -fx-border-color: #d7e1da;
+    -fx-border-radius: 16;
+    -fx-padding: 14;
+    -fx-alignment: center-left;
+    -fx-content-display: graphic-only;
+    -fx-font-weight: normal;
+}
+.shelter-root .shelter-result-card:hover { -fx-background-color: #f0f5ef; }
+.shelter-root .shelter-result-card:focused { -fx-border-color: #17574d; }
+.shelter-root .shelter-small-badge { -fx-background-color: #e8efe5; -fx-background-radius: 20; -fx-padding: 6 12; -fx-text-fill: #17574d; -fx-font-size: 10px; -fx-font-weight: bold; }
+.shelter-root .shelter-result-name { -fx-font-size: 15px; -fx-font-weight: bold; }
+.shelter-root .shelter-result-area { -fx-font-size: 11px; -fx-text-fill: #687f78; -fx-font-weight: normal; }
+.shelter-root .shelter-result-capacity { -fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #17574d; }
+.shelter-root .shelter-result-features { -fx-font-size: 11px; -fx-text-fill: #17574d; -fx-font-weight: normal; }
+.shelter-root .shelter-result-link { -fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #17574d; }
+.shelter-root .shelter-details-name { -fx-font-size: 24px; -fx-font-weight: bold; }
+.shelter-root .shelter-capacity-banner { -fx-background-color: #17574d; -fx-background-radius: 14; -fx-padding: 14; }
+.shelter-root .shelter-capacity-number { -fx-font-size: 32px; -fx-font-weight: bold; -fx-text-fill: white; }
+.shelter-root .shelter-capacity-title { -fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: white; }
+.shelter-root .shelter-capacity-note { -fx-font-size: 11px; -fx-text-fill: #d6e4de; }
+.shelter-root .shelter-info-heading { -fx-font-size: 13px; -fx-font-weight: bold; }
+.shelter-root .shelter-directions { -fx-background-color: #17574d; -fx-text-fill: white; }
+.shelter-root .shelter-directions:hover { -fx-background-color: #12483f; }
+.shelter-root .shelter-caption { -fx-font-size: 10px; -fx-text-fill: #687f78; }
+.shelter-root .shelter-feedback { -fx-font-size: 12px; -fx-text-fill: #17574d; }
+.shelter-root .shelter-back { -fx-background-color: transparent; -fx-padding: 0 6 0 0; -fx-font-size: 24px; -fx-text-fill: #17574d; }
