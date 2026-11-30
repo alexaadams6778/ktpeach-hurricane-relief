@@ -275,16 +275,62 @@
 .login-root .summary-card { -fx-background-color: #e8efe5; -fx-background-radius: 14; -fx-padding: 14; }
 .login-root .danger-text { -fx-text-fill: #87500d; -fx-font-size: 12px; -fx-font-weight: bold; }
 .login-root .request-footer { -fx-padding: 12 22 20 22; -fx-border-color: #d7e1da transparent transparent transparent; -fx-border-width: 1 0 0 0; }
-
-/* Volunteer home: the remaining layout uses the existing shared home styles. */
-.volunteer-specialty {
-    -fx-background-color: #17574d;
-    -fx-background-radius: 14;
-    -fx-padding: 14;
+/* Shelters screen. */
+.home-root .search-label { -fx-font-size: 12px; -fx-font-weight: bold; }
+.home-root .search-box {
+    -fx-background-color: white;
+    -fx-background-radius: 10;
+    -fx-border-color: #d7e1da;
+    -fx-border-radius: 10;
+    -fx-padding: 0 0 0 12;
+    -fx-min-height: 44;
+    -fx-pref-height: 44;
+    -fx-max-height: 44;
 }
-.volunteer-specialty-caption { -fx-text-fill: #f8c7ab; -fx-font-size: 8px; -fx-font-weight: bold; }
-.volunteer-specialty-title { -fx-text-fill: white; -fx-font-size: 15px; -fx-font-weight: bold; }
-.volunteer-request-count { -fx-font-size: 10px; }
-
-/* Admin home uses the existing shared header, cards and navigation styles. */
-.admin-shelter-title { -fx-text-fill: white; -fx-font-size: 15px; -fx-font-weight: bold; }
+.home-root .search-field {
+    -fx-background-color: transparent;
+    -fx-text-fill: #173f39;
+    -fx-prompt-text-fill: #687f78;
+    -fx-font-size: 13px;
+    -fx-padding: 0 12 0 0;
+}
+.home-root .filter-pill {
+    -fx-background-color: white;
+    -fx-background-radius: 20;
+    -fx-background-insets: 0;
+    -fx-border-color: #d7e1da;
+    -fx-border-radius: 20;
+    -fx-padding: 8 14;
+    -fx-text-fill: #173f39;
+    -fx-font-size: 12px;
+    -fx-cursor: hand;
+}
+.home-root .filter-pill:hover { -fx-background-color: #f0f5ef; }
+.home-root .filter-pill:selected { -fx-background-color: #17574d; -fx-border-color: #17574d; -fx-text-fill: white; -fx-font-weight: bold; }
+.home-root .shelter-list-card {
+    -fx-background-color: white;
+    -fx-background-radius: 15;
+    -fx-background-insets: 0;
+    -fx-border-color: #d7e1da;
+    -fx-border-radius: 15;
+    -fx-padding: 14;
+    -fx-alignment: center-left;
+    -fx-content-display: graphic-only;
+}
+.home-root .shelter-list-card:hover { -fx-background-color: #f0f5ef; }
+.home-root .shelter-closed { -fx-background-color: #eef1ee; }
+.home-root .shelter-closed .card-title { -fx-text-fill: #4a5c56; }
+.home-root .shelter-closed .icon { -fx-stroke: #687f78; }
+.home-root .shelter-icon-box { -fx-background-color: #e8efe5; -fx-background-radius: 10; }
+.home-root .shelter-icon-box-closed { -fx-background-color: #e1e6e2; -fx-background-radius: 10; }
+.home-root .status-open-dot { -fx-fill: #17574d; }
+.home-root .status-open-text { -fx-text-fill: #17574d; -fx-font-size: 12px; }
+.home-root .status-low-dot { -fx-fill: #87500d; }
+.home-root .status-low-text { -fx-text-fill: #87500d; -fx-font-size: 12px; }
+.home-root .fill-bar { -fx-pref-height: 6; -fx-max-height: 6; -fx-padding: 0; }
+.home-root .fill-bar > .track { -fx-background-color: #e8efe5; -fx-background-radius: 3; -fx-background-insets: 0; }
+.home-root .fill-bar > .bar { -fx-background-radius: 3; -fx-background-insets: 0; -fx-padding: 3; }
+.home-root .fill-bar-ok > .bar { -fx-background-color: #17574d; }
+.home-root .fill-bar-low > .bar { -fx-background-color: #87500d; }
+.home-root .shelter-tag { -fx-background-color: #e8efe5; -fx-background-radius: 12; -fx-padding: 4 10; -fx-font-size: 11px; }
+.home-root .danger-note { -fx-text-fill: #87500d; -fx-font-size: 11px; -fx-font-weight: bold; }
