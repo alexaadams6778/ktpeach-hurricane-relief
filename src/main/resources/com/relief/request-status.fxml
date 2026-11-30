@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import java.net.URL?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.shape.SVGPath?>
+
+<BorderPane xmlns="http://javafx.com/javafx/17"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.controllers.RequestStatusController"
+            styleClass="login-root">
+
+    <stylesheets>
+        <URL value="@styles.css"/>
+    </stylesheets>
+
+    <top>
+        <VBox spacing="16" styleClass="request-header">
+            <HBox alignment="CENTER_LEFT" spacing="10">
+                <StackPane minWidth="30" prefWidth="30" maxWidth="30"
+                           minHeight="30" prefHeight="30" maxHeight="30"
+                           styleClass="brand-icon">
+                    <SVGPath content="M 2 10 L 12 2 L 22 10 M 5 8 L 5 22 L 10 22 L 10 14 L 14 14 L 14 22 L 19 22 L 19 8"
+                             styleClass="icon"/>
+                </StackPane>
+
+                <VBox spacing="1">
+                    <Label text="KTPeach" styleClass="brand-name"/>
+                    <Label text="HURRICANE RELIEF"
+                           styleClass="brand-subtitle"/>
+                </VBox>
+            </HBox>
+
+            <VBox spacing="5">
+                <Label text="Your relief request"
+                       styleClass="login-title"/>
+                <Label text="We’ll keep you updated as we coordinate support."
+                       wrapText="true"
+                       styleClass="muted"/>
+            </VBox>
+        </VBox>
+    </top>
+
+    <center>
+        <ScrollPane fitToWidth="true"
+                    hbarPolicy="NEVER"
+                    styleClass="home-scroll">
+            <content>
+                <VBox spacing="18" styleClass="login-content">
+
+                    <VBox spacing="7" styleClass="status-banner">
+                        <Label fx:id="statusLabel"
+                               styleClass="status-title"/>
+                        <Label text="Your request is open and will be matched with a suitable volunteer."
+                               wrapText="true"
+                               styleClass="status-copy"/>
+                    </VBox>
+
+                    <VBox spacing="9">
+                        <Label text="Your situation at a glance"
+                               styleClass="section-title"/>
+
+                        <VBox spacing="12" styleClass="request-card">
+                            <Label fx:id="descriptionLabel"
+                                   wrapText="true"
+                                   styleClass="card-title"/>
+
+                            <Separator/>
+
+                            <HBox spacing="12">
+                                <VBox spacing="3" HBox.hgrow="ALWAYS">
+                                    <Label text="People"
+                                           styleClass="detail-label"/>
+                                    <Label fx:id="peopleLabel"
+                                           styleClass="detail-value"/>
+                                </VBox>
+
+                                <VBox spacing="3" HBox.hgrow="ALWAYS">
+                                    <Label text="Pets"
+                                           styleClass="detail-label"/>
+                                    <Label fx:id="petLabel"
+                                           wrapText="true"
+                                           styleClass="detail-value"/>
+                                </VBox>
+                            </HBox>
+                        </VBox>
+                    </VBox>
+
+                    <VBox spacing="7">
+                        <Label text="Location"
+                               styleClass="section-title"/>
+                        <Label fx:id="locationLabel"
+                               wrapText="true"
+                               styleClass="request-card"/>
+                    </VBox>
+
+                    <VBox spacing="8" styleClass="summary-card">
+                        <Label text="What happens next?"
+                               styleClass="login-guest-title"/>
+                        <Label text="We’ll review your request, match you with a volunteer, and share updates here."
+                               wrapText="true"
+                               styleClass="muted"/>
+                    </VBox>
+                </VBox>
+            </content>
+        </ScrollPane>
+    </center>
+
+    <bottom>
+        <VBox styleClass="request-footer">
+            <Button text="Back to home"
+                    onAction="#goHome"
+                    maxWidth="Infinity"
+                    styleClass="create-button, status-home-button"/>
+        </VBox>
+    </bottom>
+</BorderPane>
