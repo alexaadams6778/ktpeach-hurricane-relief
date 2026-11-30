@@ -53,7 +53,8 @@
                     </VBox>
                     <VBox spacing="10">
                         <Label text="Your requests" styleClass="section-title"/>
-                        <Label text="No current requests" wrapText="true" styleClass="muted"/>
+                        <Label fx:id="requestSummaryLabel" text="No current requests" 
+                            wrapText="true" styleClass="muted"/>                    
                     </VBox>
                     <VBox spacing="10">
                         <Label text="Find a shelter"
