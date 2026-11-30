@@ -3,38 +3,41 @@
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 <?import javafx.scene.shape.SVGPath?>
-<BorderPane xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.controllers.MapPageController" styleClass="home-root">
+<BorderPane xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.controllers.MapPageController" styleClass="home-root, map-root">
     <stylesheets>
         <URL value="@styles.css"/>
     </stylesheets>
     <top>
-        <VBox spacing="10" styleClass="home-header, map-header">
+        <VBox spacing="12" styleClass="home-header, map-header">
             <HBox spacing="10" alignment="CENTER_LEFT">
                 <Button text="‹" onAction="#goBack" styleClass="map-back-button" accessibleText="Go back"/>
                 <VBox spacing="5">
-                    <Label text="Your shelter route" styleClass="map-page-title"/>
-                    <Label text="Directions from your saved location." wrapText="true" styleClass="muted"/>
+                    <Label text="Your way to shelter" styleClass="map-page-title"/>
+                    <Label text="A safe place, a clear route." wrapText="true" styleClass="muted"/>
                 </VBox>
             </HBox>
-            <Label fx:id="destinationLabel" text="Finding a suitable shelter…" wrapText="true" styleClass="map-destination"/>
-            <Label fx:id="originLabel" text="From your request or profile location" wrapText="true" styleClass="muted"/>
-            <Label fx:id="distanceLabel" text="" styleClass="map-distance"/>
+            <VBox spacing="7" styleClass="map-route-card">
+                <Label text="YOUR DESTINATION" styleClass="map-route-eyebrow"/>
+                <Label fx:id="destinationLabel" text="Finding a suitable shelter…" wrapText="true" maxWidth="Infinity" styleClass="map-destination"/>
+                <Label fx:id="originLabel" text="From your request or profile location" wrapText="true" maxWidth="Infinity" styleClass="map-origin"/>
+                <Label fx:id="distanceLabel" text="" styleClass="map-distance"/>
+            </VBox>
         </VBox>
     </top>
     <center>
         <ScrollPane fitToWidth="true" fitToHeight="true" hbarPolicy="NEVER" styleClass="home-scroll">
             <content>
         <VBox spacing="8" styleClass="map-content">
-            <HBox spacing="10" alignment="CENTER_LEFT">
+            <HBox spacing="10" alignment="CENTER_LEFT" styleClass="map-status-card">
                 <ProgressIndicator fx:id="loadingIndicator" minWidth="22" prefWidth="22" maxWidth="22" minHeight="22" prefHeight="22" maxHeight="22"/>
                 <Label fx:id="routeStatusLabel" text="Preparing route…" minWidth="0" maxWidth="Infinity" wrapText="true" HBox.hgrow="ALWAYS" styleClass="map-status"/>
             </HBox>
             <HBox spacing="8" alignment="CENTER_LEFT">
-                <Button fx:id="retryButton" text="Refresh route" onAction="#findRoute" styleClass="map-small-button"/>
-                <Button text="Choose location" onAction="#showShelters" styleClass="map-small-button"/>
+                <Button fx:id="retryButton" text="Refresh" onAction="#findRoute" styleClass="map-small-button"/>
+                <Button text="Location" onAction="#showShelters" styleClass="map-small-button"/>
                 <Button fx:id="cancelButton" text="Cancel" onAction="#cancelRoute" styleClass="map-small-button"/>
             </HBox>
-            <StackPane minWidth="0" minHeight="120" VBox.vgrow="ALWAYS" styleClass="map-frame">
+            <StackPane minWidth="0" minHeight="200" VBox.vgrow="ALWAYS" styleClass="map-frame">
                 <fx:include fx:id="mapView" source="map-view.fxml"/>
             </StackPane>
             <TitledPane text="Driving directions" expanded="false" animated="false" styleClass="map-instructions">
@@ -42,7 +45,7 @@
                     <TextArea fx:id="directionsArea" editable="false" wrapText="true" prefRowCount="5"/>
                 </content>
             </TitledPane>
-            <Button fx:id="detailsButton" text="View shelter details" maxWidth="Infinity" onAction="#showShelterDetails" disable="true" styleClass="map-details-button"/>
+            <Button fx:id="detailsButton" text="View shelter details  →" maxWidth="Infinity" onAction="#showShelterDetails" disable="true" styleClass="map-details-button"/>
         </VBox>
             </content>
         </ScrollPane>
@@ -65,7 +68,7 @@
                     </VBox>
                 </graphic>
             </Button>
-            <Button minWidth="56" prefWidth="56" maxWidth="56" minHeight="56" prefHeight="56" maxHeight="56" onAction="#findRoute" styleClass="map-nav-button, map-nav-selected" accessibleText="Map to closest suitable shelter">
+            <Button minWidth="64" prefWidth="64" maxWidth="64" minHeight="64" prefHeight="64" maxHeight="64" onAction="#findRoute" styleClass="map-nav-button, map-nav-selected" accessibleText="Map to closest suitable shelter">
                 <graphic>
                     <VBox alignment="CENTER" spacing="2">
                         <SVGPath content="M 3 5 L 9 2 L 15 5 L 21 2 L 21 19 L 15 22 L 9 19 L 3 22 Z M 9 2 L 9 19 M 15 5 L 15 22" styleClass="map-nav-icon"/>
