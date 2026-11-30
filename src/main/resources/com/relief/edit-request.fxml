@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import java.net.URL?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.shape.SVGPath?>
+<BorderPane xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.controllers.EditRequestController" styleClass="home-root, requests-root">
+    <stylesheets>
+        <URL value="@styles.css"/>
+    </stylesheets>
+    <top>
+        <VBox spacing="18" styleClass="home-header, requests-header">
+            <HBox spacing="10" alignment="CENTER_LEFT">
+                <Button onAction="#discardChanges" styleClass="requests-back" accessibleText="Back to request">
+                    <graphic><SVGPath content="M 19 12 L 5 12 M 11 6 L 5 12 L 11 18" styleClass="back-arrow-icon"/></graphic>
+                </Button>
+                <StackPane styleClass="brand-icon">
+                    <SVGPath content="M 2 10 L 12 2 L 22 10 M 5 8 L 5 22 L 10 22 L 10 14 L 14 14 L 14 22 L 19 22 L 19 8" styleClass="icon"/>
+                </StackPane>
+                <VBox spacing="1">
+                    <Label text="KTPeach" styleClass="brand-name"/>
+                    <Label text="HURRICANE RELIEF" styleClass="brand-subtitle"/>
+                </VBox>
+            </HBox>
+            <VBox spacing="6">
+                <Label text="Edit request" styleClass="requests-title"/>
+                <Label text="Update the details your volunteer will see." wrapText="true" styleClass="muted"/>
+            </VBox>
+        </VBox>
+    </top>
+    <center>
+        <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="home-scroll">
+            <content>
+                <VBox spacing="18" styleClass="requests-content">
+                    <Label fx:id="statusLabel" maxWidth="Infinity" wrapText="true" styleClass="requests-status-strip"/>
+                    <Label fx:id="feedbackLabel" text="" wrapText="true" styleClass="requests-feedback"/>
+                    <VBox fx:id="form" spacing="17">
+                        <VBox spacing="7">
+                            <Label text="Topic" styleClass="requests-small-heading"/>
+                            <ComboBox fx:id="topicBox" maxWidth="Infinity" styleClass="requests-input"/>
+                        </VBox>
+                        <VBox spacing="9" styleClass="requests-white-card">
+                            <Label text="Requested support" styleClass="requests-small-heading"/>
+                            <Label text="Choose any additional support you need." wrapText="true" styleClass="requests-caption"/>
+                            <FlowPane fx:id="supportOptions" hgap="14" vgap="12"/>
+                            <CheckBox fx:id="medicalCheck" text="Medical staff at shelter"/>
+                            <CheckBox fx:id="certificationCheck" text="Certified volunteer required"/>
+                        </VBox>
+                        <HBox spacing="12">
+                            <VBox spacing="7" minWidth="0" prefWidth="0" maxWidth="Infinity" HBox.hgrow="ALWAYS">
+                                <Label text="People" styleClass="requests-small-heading"/>
+                                <TextField fx:id="peopleField" styleClass="requests-input"/>
+                            </VBox>
+                            <VBox spacing="7" minWidth="0" prefWidth="0" maxWidth="Infinity" HBox.hgrow="ALWAYS">
+                                <Label text="Pets" styleClass="requests-small-heading"/>
+                                <TextField fx:id="petsField" styleClass="requests-input"/>
+                            </VBox>
+                        </HBox>
+                        <VBox spacing="7">
+                            <Label text="Situation &amp; access needs" styleClass="requests-small-heading"/>
+                            <TextArea fx:id="descriptionArea" prefRowCount="4" wrapText="true" styleClass="requests-input"/>
+                        </VBox>
+                        <VBox spacing="7">
+                            <Label text="Pet details" styleClass="requests-small-heading"/>
+                            <TextField fx:id="petInfoField" promptText="Type of pet, carrier or other needs" styleClass="requests-input"/>
+                        </VBox>
+                        <VBox spacing="7">
+                            <Label text="Urgency" styleClass="requests-small-heading"/>
+                            <ComboBox fx:id="urgencyBox" maxWidth="Infinity" styleClass="requests-input"/>
+                        </VBox>
+                        <VBox spacing="10" styleClass="requests-white-card">
+                            <Label text="Where can we find you?" styleClass="requests-small-heading"/>
+                            <Label text="Street address" styleClass="requests-caption"/>
+                            <TextField fx:id="addressField" styleClass="requests-input"/>
+                            <Label text="City" styleClass="requests-caption"/>
+                            <TextField fx:id="cityField" styleClass="requests-input"/>
+                            <HBox spacing="10">
+                                <VBox spacing="7" minWidth="0" prefWidth="0" maxWidth="Infinity" HBox.hgrow="ALWAYS">
+                                    <Label text="State" styleClass="requests-caption"/>
+                                    <TextField fx:id="stateField" promptText="SC" styleClass="requests-input"/>
+                                </VBox>
+                                <VBox spacing="7" minWidth="0" prefWidth="0" maxWidth="Infinity" HBox.hgrow="ALWAYS">
+                                    <Label text="ZIP code" styleClass="requests-caption"/>
+                                    <TextField fx:id="zipField" styleClass="requests-input"/>
+                                </VBox>
+                            </HBox>
+                        </VBox>
+                        <Label text="If your new needs no longer fit your chosen shelter, that shelter choice will be cleared." wrapText="true" styleClass="requests-caption"/>
+                    </VBox>
+                    <Button fx:id="saveButton" text="Save changes  →" maxWidth="Infinity" onAction="#saveChanges" styleClass="requests-primary-button"/>
+                    <Button text="Discard changes" maxWidth="Infinity" onAction="#discardChanges" styleClass="requests-text-button"/>
+                </VBox>
+            </content>
+        </ScrollPane>
+    </center>
+</BorderPane>

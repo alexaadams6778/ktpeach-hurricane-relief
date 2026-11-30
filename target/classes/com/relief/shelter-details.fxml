@@ -10,7 +10,9 @@
     <top>
         <VBox spacing="20" styleClass="home-header, shelter-header">
             <HBox alignment="CENTER_LEFT" spacing="10">
-                <Button text="‹" onAction="#showShelters" accessibleText="Back to shelters" styleClass="shelter-back"/>
+                <Button onAction="#showShelters" accessibleText="Back to shelters" styleClass="shelter-back">
+                    <graphic><SVGPath content="M 19 12 L 5 12 M 11 6 L 5 12 L 11 18" styleClass="back-arrow-icon"/></graphic>
+                </Button>
                 <StackPane minWidth="30" prefWidth="30" maxWidth="30" minHeight="30" prefHeight="30" maxHeight="30" styleClass="brand-icon">
                     <SVGPath content="M 2 10 L 12 2 L 22 10 M 5 8 L 5 22 L 10 22 L 10 14 L 14 14 L 14 22 L 19 22 L 19 8" styleClass="icon"/>
                 </StackPane>
@@ -77,7 +79,7 @@
                     </VBox>
                 </graphic>
             </Button>
-            <Button minWidth="0" prefWidth="0" maxWidth="Infinity" minHeight="44" prefHeight="44" maxHeight="44" HBox.hgrow="ALWAYS" styleClass="nav-button" accessibleText="Requests">
+            <Button minWidth="0" prefWidth="0" maxWidth="Infinity" minHeight="44" prefHeight="44" maxHeight="44" HBox.hgrow="ALWAYS" styleClass="nav-button" onAction="#showRequests" accessibleText="Requests">
                 <graphic>
                     <VBox alignment="CENTER" spacing="5">
                         <SVGPath content="M 6 2 L 16 2 L 20 6 L 20 22 L 6 22 Z M 9 9 L 17 9 M 9 13 L 17 13 M 9 17 L 15 17" styleClass="icon"/>
@@ -85,7 +87,7 @@
                     </VBox>
                 </graphic>
             </Button>
-            <Button minWidth="64" prefWidth="64" maxWidth="64" minHeight="64" prefHeight="64" maxHeight="64" onAction="#showMap" styleClass="map-nav-button" accessibleText="Map to closest suitable shelter">
+            <Button minWidth="64" prefWidth="64" maxWidth="64" minHeight="64" prefHeight="64" maxHeight="64" onAction="#showMap" styleClass="map-nav-button" accessibleText="Map to your selected or suggested shelter">
                 <graphic>
                     <VBox alignment="CENTER" spacing="2">
                         <SVGPath content="M 3 5 L 9 2 L 15 5 L 21 2 L 21 19 L 15 22 L 9 19 L 3 22 Z M 9 2 L 9 19 M 15 5 L 15 22" styleClass="map-nav-icon"/>

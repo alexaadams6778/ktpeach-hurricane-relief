@@ -36,12 +36,12 @@ public class App extends Application {
         scene.setRoot(loadFXML(fxml));
     }
 
-    /** A null destination asks the map page to find the closest suitable shelter. */
+    /** A null destination uses the latest request's choice when active, otherwise the closest match. */
     public static void openMap(Shelter destination, String returnPage) throws IOException {
         User user = HurricaneReliefSystem.getInstance().getCurrentUser();
         mapOwner = user == null ? null : user.getUserID();
         mapDestination = destination;
-        mapReturnPage = "shelter-details".equals(returnPage) || "shelters".equals(returnPage)
+        mapReturnPage = "shelter-details".equals(returnPage) || "shelters".equals(returnPage) || "requests".equals(returnPage)
                 ? returnPage : "home";
         setRoot("map");
     }

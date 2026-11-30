@@ -175,6 +175,101 @@ public class HurricaneReliefSystem {
         return null;
     }
 
+    /** Requests created by the signed-in user, newest saved creation first. */
+    public ArrayList<HelpRequest> getRequestsForCurrentUser() {
+        ArrayList<HelpRequest> owned = new ArrayList<>();
+        if (currentUser == null) return owned;
+        ArrayList<HelpRequest> all = requestList.getRequests();
+        for (int i = all.size() - 1; i >= 0; i--) {
+            HelpRequest request = all.get(i);
+            if (request != null && request.getAuthor() != null
+                    && currentUser.getUserID().equals(request.getAuthor().getUserID())) owned.add(request);
+        }
+        return owned;
+    }
+
+    /** Never trust a selected request from an earlier login. */
+    public HelpRequest getViewedRequestForCurrentUser() {
+        return currentRequest != null && getRequestsForCurrentUser().contains(currentRequest)
+                ? currentRequest : null;
+    }
+
+    public boolean viewOwnRequest(java.util.UUID id) {
+        currentRequest = null;
+        for (HelpRequest request : getRequestsForCurrentUser()) {
+            if (request.getRequestID().equals(id)) { currentRequest = request; return true; }
+        }
+        return false;
+    }
+
+    /** Validates before mutation; a failed checked JSON write restores every changed value. */
+    public void updateOwnRequest(java.util.UUID id, String description, Location location,
+            int people, int pets, String petInfo, ArrayList<Skill> skills, Urgency urgency,
+            boolean medical, boolean certification) throws IOException {
+        HelpRequest request = ownedEditableRequest(id);
+        if (description == null || description.isBlank()) throw new IllegalArgumentException("Describe the support you need.");
+        if (people < 1 || pets < 0) throw new IllegalArgumentException("Include at least one person and zero or more pets.");
+        if (urgency == null || skills == null || skills.contains(null)) throw new IllegalArgumentException("Choose valid support and urgency options.");
+        if (location == null || location.getAddress() == null || location.getAddress().isBlank()
+                || location.getCity() == null || location.getCity().isBlank()
+                || location.getState() == null || !location.getState().matches("[A-Za-z]{2}")
+                || location.getZipCode() == null || !location.getZipCode().matches("[0-9]{5}(-[0-9]{4})?")) {
+            throw new IllegalArgumentException("Enter a street, city, two-letter state and valid ZIP code.");
+        }
+        String oldDescription = request.getDescription(), oldPets = request.getPetInfo();
+        Location oldLocation = request.getLocation();
+        int oldPeople = request.getNumberOfPeople(), oldPetCount = request.getNumberOfPets();
+        ArrayList<Skill> oldSkills = new ArrayList<>(request.getNeededSkills());
+        Urgency oldUrgency = request.getUrgency();
+        boolean oldMedical = request.requiresMedicalStaff(), oldCertification = request.requiresCertification();
+        Shelter oldShelter = request.getSelectedShelter();
+        request.setDescription(description.trim()); request.setLocation(location);
+        request.setNumberOfPeople(people); request.setNumberOfPets(pets);
+        request.setPetInfo(pets == 0 || petInfo == null ? "" : petInfo.trim());
+        request.setNeededSkills(skills); request.setUrgency(urgency);
+        request.setRequiresMedicalStaff(medical); request.setRequiresCertification(certification);
+        if (oldShelter != null && (!oldShelter.isOpen() || oldShelter.getAvailableSpaces() < people
+                || (pets > 0 && !oldShelter.getAllowsPets())
+                || ((medical || skills.contains(Skill.MEDICAL) || skills.contains(Skill.EMT)) && !oldShelter.hasMedicalStaff()))) {
+            request.setSelectedShelter(null);
+        }
+        try {
+            DataWriter.saveRequestsChecked(requestList.getRequests());
+        } catch (IOException e) {
+            request.setDescription(oldDescription); request.setLocation(oldLocation);
+            request.setNumberOfPeople(oldPeople); request.setNumberOfPets(oldPetCount);
+            request.setPetInfo(oldPets); request.setNeededSkills(oldSkills); request.setUrgency(oldUrgency);
+            request.setRequiresMedicalStaff(oldMedical); request.setRequiresCertification(oldCertification);
+            request.setSelectedShelter(oldShelter);
+            throw e;
+        }
+        currentRequest = request;
+    }
+
+    public void cancelOwnRequest(java.util.UUID id) throws IOException {
+        HelpRequest request = ownedEditableRequest(id);
+        Status previous = request.getStatus();
+        User volunteer = request.getAssignedVolunteer();
+        request.setStatus(Status.CANCELLED);
+        request.setAssignedVolunteer(null);
+        try { DataWriter.saveRequestsChecked(requestList.getRequests()); }
+        catch (IOException e) { request.setStatus(previous); request.setAssignedVolunteer(volunteer); throw e; }
+        if (request.getAuthor() instanceof Victim) ((Victim) request.getAuthor()).cancelRequest(request);
+        if (currentUser instanceof Victim && currentUser != request.getAuthor()) ((Victim) currentUser).cancelRequest(request);
+        if (volunteer instanceof Volunteer) ((Volunteer) volunteer).releaseRequest(request);
+        currentRequest = request;
+    }
+
+    private HelpRequest ownedEditableRequest(java.util.UUID id) {
+        for (HelpRequest request : getRequestsForCurrentUser()) {
+            if (request.getRequestID().equals(id)) {
+                if (request.isTerminal()) throw new IllegalArgumentException("Completed and cancelled requests are read-only.");
+                return request;
+            }
+        }
+        throw new IllegalArgumentException("This request is not available for your account.");
+    }
+
     /** Search location changes stay in this session; they do not edit the profile. */
     public Location getShelterSearchLocation() {
         if (currentUser == null) return null;

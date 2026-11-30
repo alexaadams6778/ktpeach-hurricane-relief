@@ -8,6 +8,7 @@ import com.location.Address;
 import com.location.MapTools;
 import com.location.ShelterRoutePlanner;
 import com.model.HurricaneReliefSystem;
+import com.model.HelpRequest;
 import com.model.Location;
 import com.model.Shelter;
 import com.model.User;
@@ -24,7 +25,7 @@ public class MapPageController {
     @FXML private MapController mapViewController;
     @FXML private Label destinationLabel, originLabel, routeStatusLabel, distanceLabel;
     @FXML private ProgressIndicator loadingIndicator;
-    @FXML private Button retryButton, detailsButton, cancelButton;
+    @FXML private Button retryButton, detailsButton, cancelButton, mapBackButton;
     @FXML private TextArea directionsArea;
     private Task<ShelterRoutePlanner.Result> routingTask;
     private ShelterRoutePlanner.Result result;
@@ -33,6 +34,11 @@ public class MapPageController {
 
     @FXML
     private void initialize() {
+        // Map is a main tab; show Back only when opened as shelter directions.
+        boolean fromShelterDetails = App.getMapDestination() != null
+                && "shelter-details".equals(App.getMapReturnPage());
+        mapBackButton.setVisible(fromShelterDetails);
+        mapBackButton.setManaged(fromShelterDetails);
         mapViewController.setOnError(message -> {
             if (!closing) { setBusy(false); routeStatusLabel.setText(message); }
         });
@@ -68,7 +74,11 @@ public class MapPageController {
         if (location == null) { showError("Add a location using Choose location, or create a request first."); return; }
         Address origin = new Address(location.getAddress(), location.getCity(), location.getState(), location.getZipCode());
         originLabel.setText("From: " + origin);
-        Shelter destination = App.getMapDestination();
+        Shelter explicitDestination = App.getMapDestination();
+        HelpRequest latest = system.getLatestRequestForCurrentUser();
+        // Explicit shelter details wins; otherwise honor the current request's choice.
+        Shelter destination = explicitDestination != null ? explicitDestination
+                : latest != null && !latest.isTerminal() ? latest.getSelectedShelter() : null;
         chosenDestination = destination != null;
         ArrayList<Shelter> candidates = system.getShelterCandidatesForMap();
         if (!chosenDestination && candidates.isEmpty()) {
@@ -169,4 +179,5 @@ public class MapPageController {
             showError("The requested screen could not be opened.");
         }
     }
+    @FXML private void showRequests() { navigate("requests"); }
 }

@@ -84,9 +84,12 @@ public class HomeController {
     @FXML
     private void showRequestStatus() throws IOException {
         if (HurricaneReliefSystem.getInstance().getLatestRequestForCurrentUser() != null) {
+            HurricaneReliefSystem.getInstance().viewOwnRequest(
+                    HurricaneReliefSystem.getInstance().getLatestRequestForCurrentUser().getRequestID());
             App.setRoot("request-status");
         } else {
             refresh();
         }
     }
+    @FXML private void showRequests() throws IOException { App.setRoot("requests"); }
 }

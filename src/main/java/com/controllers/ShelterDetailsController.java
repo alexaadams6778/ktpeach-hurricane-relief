@@ -121,4 +121,5 @@ public class ShelterDetailsController {
         feedbackLabel.setVisible(!text.isEmpty());
         feedbackLabel.setManaged(!text.isEmpty());
     }
+    @FXML private void showRequests() throws IOException { App.setRoot("requests"); }
 }

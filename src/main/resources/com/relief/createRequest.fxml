@@ -24,8 +24,8 @@
                 <Button onAction="#back" styleClass="back-button"
                         accessibleText="Go back">
                     <graphic>
-                        <SVGPath content="M 21 12 L 3 12 M 10 5 L 3 12 L 10 19"
-                                 styleClass="icon"/>
+                        <SVGPath content="M 19 12 L 5 12 M 11 6 L 5 12 L 11 18"
+                                 styleClass="back-arrow-icon"/>
                     </graphic>
                 </Button>
 
