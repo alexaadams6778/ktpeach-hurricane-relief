@@ -51,7 +51,7 @@
                     <VBox spacing="7" styleClass="status-banner">
                         <Label fx:id="statusLabel"
                                styleClass="status-title"/>
-                        <Label text="Your request is open and will be matched with a suitable volunteer."
+                        <Label fx:id="statusMessageLabel" text=""
                                wrapText="true"
                                styleClass="status-copy"/>
                     </VBox>
@@ -95,9 +95,9 @@
                     </VBox>
 
                     <VBox spacing="8" styleClass="summary-card">
-                        <Label text="What happens next?"
+                        <Label text="Request updates"
                                styleClass="login-guest-title"/>
-                        <Label text="We’ll review your request, match you with a volunteer, and share updates here."
+                        <Label text="Track the status above for progress on this request."
                                wrapText="true"
                                styleClass="muted"/>
                     </VBox>

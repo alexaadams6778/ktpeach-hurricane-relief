@@ -297,23 +297,22 @@
                             <Label text="Photos (optional)"
                                    styleClass="section-title"/>
 
-                            <Button fx:id="photosButton"
-                                    onAction="#addPhotos"
-                                    maxWidth="Infinity"
-                                    styleClass="request-card, photo-button"
-                                    accessibleText="Add photos">
+                            <Button fx:id="photosButton" onAction="#addPhotos" maxWidth="Infinity"
+                                    minHeight="80" prefHeight="80" maxHeight="80" VBox.vgrow="NEVER"
+                                    styleClass="request-card, photo-button" accessibleText="Add photos">
                                 <graphic>
-                                    <HBox alignment="CENTER_LEFT"
-                                          spacing="14">
-                                        <SVGPath content="M 3 4 L 21 4 L 21 20 L 3 20 Z M 3 16 L 9 10 L 14 15 L 17 12 L 21 16"
-                                                 styleClass="icon"/>
-
-                                        <VBox spacing="4">
-                                            <Label text="Add photos"
-                                                   styleClass="login-guest-title"/>
-                                            <Label text="Show damage, access or supplies needed."
-                                                   wrapText="true"
-                                                   styleClass="muted"/>
+                                    <HBox prefWidth="${photosButton.width - 30}" fillHeight="false"
+                                          alignment="CENTER_LEFT" spacing="12"
+                                          minHeight="44" prefHeight="44" maxHeight="44">
+                                        <StackPane minWidth="28" prefWidth="28" maxWidth="28"
+                                                   minHeight="28" prefHeight="28" maxHeight="28">
+                                            <SVGPath content="M 3 4 L 21 4 L 21 20 L 3 20 Z M 3 16 L 9 10 L 14 15 L 17 12 L 21 16"
+                                                     styleClass="icon"/>
+                                        </StackPane>
+                                        <VBox spacing="4" minWidth="0" HBox.hgrow="ALWAYS">
+                                            <Label fx:id="photoTitleLabel" text="Add photos" styleClass="login-guest-title"/>
+                                            <Label fx:id="photoHintLabel" text="Choose a photo from your device"
+                                                   minWidth="0" maxWidth="Infinity" styleClass="muted"/>
                                         </VBox>
                                     </HBox>
                                 </graphic>

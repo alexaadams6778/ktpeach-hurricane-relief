@@ -37,6 +37,9 @@ public class CreateRequestController {
     private Label stepLabel1, stepLabel2, stepLabel3;
 
     @FXML
+    private Label photoTitleLabel, photoHintLabel;
+
+    @FXML
     private Region stepBar1, stepBar2, stepBar3;
 
     @FXML
@@ -159,7 +162,9 @@ public class CreateRequestController {
                 continueButton.getScene().getWindow());
 
         if (selectedFile != null) {
-            photosButton.setText("Photo selected: " + selectedFile.getName());
+            photoTitleLabel.setText("Photo selected");
+            photoHintLabel.setText(selectedFile.getName());
+            photosButton.setAccessibleText("Photo selected: " + selectedFile.getName());
         }
     }
 

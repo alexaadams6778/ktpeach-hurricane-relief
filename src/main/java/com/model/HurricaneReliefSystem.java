@@ -158,6 +158,23 @@ public class HurricaneReliefSystem {
     }
 
     /**
+     * Returns this user's last saved request. Requests are appended and saved in
+     * creation order; match UUIDs because login can reload the user objects.
+     */
+    public HelpRequest getLatestRequestForCurrentUser() {
+        if (currentUser == null || currentUser.getUserID() == null) return null;
+        ArrayList<HelpRequest> requests = requestList.getRequests();
+        for (int i = requests.size() - 1; i >= 0; i--) {
+            HelpRequest request = requests.get(i);
+            if (request != null && request.getAuthor() != null
+                    && currentUser.getUserID().equals(request.getAuthor().getUserID())) {
+                return request;
+            }
+        }
+        return null;
+    }
+
+    /**
      * Creates a location from address information.
      * @param address the street address
      * @param city the city

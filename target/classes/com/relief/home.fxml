@@ -53,8 +53,26 @@
                     </VBox>
                     <VBox spacing="10">
                         <Label text="Your requests" styleClass="section-title"/>
-                        <Label fx:id="requestSummaryLabel" text="No current requests" 
-                            wrapText="true" styleClass="muted"/>                    
+                        <Label fx:id="requestSummaryLabel" text="No current requests"
+                               wrapText="true" styleClass="muted"/>
+                        <VBox fx:id="latestRequestCard" spacing="12" visible="false" managed="false"
+                              styleClass="latest-request-card">
+                            <HBox alignment="CENTER_LEFT" spacing="10">
+                                <Label text="MOST RECENT REQUEST" styleClass="latest-request-caption"/>
+                                <Region HBox.hgrow="ALWAYS"/>
+                                <Label fx:id="requestStatusLabel" styleClass="latest-request-status"/>
+                            </HBox>
+                            <Label fx:id="requestDescriptionLabel" wrapText="true" maxWidth="Infinity"
+                                   styleClass="latest-request-title"/>
+                            <HBox alignment="CENTER_LEFT" spacing="10">
+                                <Label fx:id="requestPeopleLabel" styleClass="muted"/>
+                                <Region HBox.hgrow="ALWAYS"/>
+                                <Label fx:id="requestUrgencyLabel" styleClass="latest-request-urgency"/>
+                            </HBox>
+                            <Label fx:id="requestLocationLabel" wrapText="true" styleClass="muted"/>
+                            <Button text="View request →" onAction="#showRequestStatus" maxWidth="Infinity"
+                                    styleClass="latest-request-link"/>
+                        </VBox>
                     </VBox>
                     <VBox spacing="10">
                         <Label text="Find a shelter"
