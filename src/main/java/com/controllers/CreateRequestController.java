@@ -145,9 +145,4 @@ public class CreateRequestController {
         alert.getDialogPane().setMinHeight(Region.USE_PREF_SIZE);
         alert.showAndWait();
     }
-
-    @FXML
-    private void showCreateRequest() throws IOException {
-        App.setRoot("createRequest");
-    }
 }

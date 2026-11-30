@@ -1,11 +1,13 @@
 package com.controllers;
 
+import java.io.IOException;
 import java.util.Locale;
 import com.model.HurricaneReliefSystem;
 import com.model.User;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import com.relief.App;
 
 public class HomeController {
     @FXML private Label greetingLabel;
@@ -30,5 +32,10 @@ public class HomeController {
         }
         profileButton.setText(initials.toUpperCase(Locale.ROOT));
         profileButton.setAccessibleText(name.isEmpty() ? "Open profile" : "Open profile for " + name);
+    }
+
+    @FXML
+    private void showCreateRequest() throws IOException {
+        App.setRoot("createRequest");
     }
 }
