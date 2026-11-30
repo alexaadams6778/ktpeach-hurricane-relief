@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import java.net.URL?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.web.WebView?>
+<StackPane xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
+           fx:controller="com.movement.MapController" minWidth="0" minHeight="0">
+    <stylesheets><URL value="@styles.css"/>
+    <WebView fx:id="webView" minWidth="0" minHeight="0" prefWidth="600" prefHeight="360" contextMenuEnabled="false"/>
+    <Label fx:id="mapErrorLabel" text="Your map will appear here when the route is ready."
+           alignment="CENTER" textAlignment="CENTER" wrapText="true" maxWidth="Infinity" maxHeight="Infinity"
+           styleClass="map-canvas-message"/>
+</StackPane>

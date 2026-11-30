@@ -72,6 +72,11 @@ public class HomeController {
     }
 
     @FXML
+    private void showMap() throws IOException {
+        App.openMap(null, "home");
+    }
+
+    @FXML
     private void showShelters() throws IOException {
         App.setRoot("shelters");
     }

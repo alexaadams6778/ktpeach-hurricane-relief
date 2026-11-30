@@ -82,6 +82,12 @@ public class Address {
      */
     @Override
     public String toString() {
-        return String.format("%s, %s, %s %s", street, city, state, zip);
+        String result = "";
+        for (String part : new String[]{street, city}) {
+            if (part != null && !part.isBlank()) result += (result.isEmpty() ? "" : ", ") + part.trim();
+        }
+        String region = ((state == null ? "" : state.trim()) + " " + (zip == null ? "" : zip.trim())).trim();
+        if (!region.isEmpty()) result += (result.isEmpty() ? "" : ", ") + region;
+        return result;
     }
 }

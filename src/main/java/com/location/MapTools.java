@@ -3,6 +3,8 @@ package com.location;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.ArrayList;
+import java.util.Locale;
+import java.util.concurrent.ConcurrentHashMap;
 import java.io.IOException;
 import java.net.URI;
 import java.net.URLEncoder;
@@ -30,6 +32,7 @@ public class MapTools {
     private final String apiKey = System.getenv("MAP_API_KEY");
     private final HttpClient httpClient;
     private final ObjectMapper objectMapper;
+    private final ConcurrentHashMap<String, Coordinates> coordinateCache = new ConcurrentHashMap<>();
 
     private MapTools() {
         httpClient = HttpClient.newBuilder()
@@ -63,6 +66,12 @@ public class MapTools {
             throws IOException, InterruptedException {
 
         checkForApiKey();
+        if (address == null || address.toString().isBlank()) {
+            throw new IllegalArgumentException("A location is required.");
+        }
+        String cacheKey = address.toString().toLowerCase(Locale.ROOT);
+        Coordinates cached = coordinateCache.get(cacheKey);
+        if (cached != null) return cached;
 
         String encodedAddress = URLEncoder.encode(
                 address.toString(),
@@ -92,7 +101,6 @@ public class MapTools {
             throw new IOException(
                     "Could not convert: " + address
                             + " (HTTP " + response.statusCode() + ")"
-                            + "\n" + response.body()
             );
         }
 
@@ -102,7 +110,9 @@ public class MapTools {
 
         JsonNode bestResult = findBestResult(features);
 
-        return readCoordinates(bestResult);
+        Coordinates coordinates = readCoordinates(bestResult);
+        coordinateCache.put(cacheKey, coordinates);
+        return coordinates;
     }
 
     /**
@@ -205,6 +215,10 @@ public class MapTools {
         double longitude = coordinates.get(0).asDouble();
         double latitude = coordinates.get(1).asDouble();
 
+        if (!Double.isFinite(latitude) || !Double.isFinite(longitude)
+                || Math.abs(latitude) > 90 || Math.abs(longitude) > 180) {
+            throw new IOException("Invalid map coordinates were returned.");
+        }
         return new Coordinates(latitude, longitude);
     }
 
@@ -257,7 +271,7 @@ public class MapTools {
         );
 
         if (response.statusCode() != 200) {
-            throw new IOException("Could not get driving directions.");
+            throw new IOException("Could not get driving directions (HTTP " + response.statusCode() + ").");
         }
 
         return objectMapper
@@ -334,7 +348,7 @@ public class MapTools {
         );
 
         if (response.statusCode() != 200) {
-            throw new IOException("Could not get the driving route.");
+            throw new IOException("Could not get the driving route (HTTP " + response.statusCode() + ").");
         }
 
         JsonNode points = objectMapper
@@ -344,6 +358,9 @@ public class MapTools {
                 .path("geometry")
                 .path("coordinates");
 
+        if (!points.isArray() || points.size() < 2) {
+            throw new IOException("The routing service did not return a usable route line.");
+        }
         ArrayList<Coordinates> routePoints = new ArrayList<>();
 
         for (JsonNode point : points) {

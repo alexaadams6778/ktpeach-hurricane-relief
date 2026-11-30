@@ -430,3 +430,41 @@
 .shelter-root .shelter-caption { -fx-font-size: 10px; -fx-text-fill: #687f78; }
 .shelter-root .shelter-feedback { -fx-font-size: 12px; -fx-text-fill: #17574d; }
 .shelter-root .shelter-back { -fx-background-color: transparent; -fx-padding: 0 6 0 0; -fx-font-size: 24px; -fx-text-fill: #17574d; }
+
+/* Five-slot resident navigation with a raised circular center Map button. */
+.map-nav-button {
+    -fx-background-color: #17574d;
+    -fx-background-radius: 100;
+    -fx-border-color: #f7f9f5;
+    -fx-border-width: 3;
+    -fx-border-radius: 100;
+    -fx-padding: 0;
+    -fx-translate-y: -10;
+    -fx-effect: dropshadow(gaussian, rgba(23, 63, 57, 0.18), 10, 0, 0, 3);
+}
+.map-nav-button:hover { -fx-background-color: #12483f; }
+.map-nav-button:focused { -fx-border-color: #f8c7ab; }
+.map-nav-icon { -fx-fill: transparent; -fx-stroke: #f8c7ab; -fx-stroke-width: 1.6; -fx-stroke-line-cap: round; -fx-stroke-line-join: round; -fx-scale-x: 0.75; -fx-scale-y: 0.75; }
+.map-nav-label { -fx-text-fill: white; -fx-font-size: 8px; -fx-font-weight: bold; }
+.map-nav-selected { -fx-background-color: #f8c7ab; }
+.map-nav-selected .map-nav-icon { -fx-stroke: #17574d; }
+.map-nav-selected .map-nav-label { -fx-text-fill: #17574d; }
+.map-header { -fx-padding: 14 22 16 22; }
+.map-page-title { -fx-font-size: 22px; -fx-font-weight: bold; }
+.map-back-button { -fx-background-color: transparent; -fx-padding: 0 6 0 0; -fx-font-size: 26px; }
+.map-destination { -fx-font-size: 14px; -fx-font-weight: bold; }
+.map-distance { -fx-text-fill: #17574d; -fx-font-size: 12px; -fx-font-weight: bold; }
+.map-content { -fx-padding: 10 14 8 14; }
+.map-status { -fx-font-size: 11px; -fx-text-fill: #17574d; }
+.map-small-button { -fx-background-color: #e8efe5; -fx-padding: 7 9; -fx-font-size: 10px; -fx-background-radius: 9; -fx-border-radius: 9; }
+.map-small-button:hover { -fx-background-color: #dce8d8; }
+.map-frame { -fx-background-color: #e8efe5; -fx-border-color: #cad6ce; -fx-border-width: 1; }
+.map-canvas-message { -fx-background-color: #e8efe5; -fx-text-fill: #17574d; -fx-font-size: 13px; -fx-padding: 20; }
+.map-details-button { -fx-padding: 8 12; -fx-font-size: 12px; }
+.map-instructions > .title { -fx-background-color: #e8efe5; -fx-padding: 8 10; }
+.map-instructions .text-area { -fx-font-size: 11px; }
+
+.map-bottom-nav { -fx-alignment: bottom-center; }
+
+.map-nav-selected:hover { -fx-background-color: #f3b998; }
+.map-nav-selected:focused { -fx-border-color: #17574d; }

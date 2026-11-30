@@ -226,6 +226,13 @@ public class HurricaneReliefSystem {
         return matches;
     }
 
+    /** Map routing compares all eligible saved shelters, including across state lines. */
+    public ArrayList<Shelter> getShelterCandidatesForMap() {
+        if (currentUser == null) return new ArrayList<>();
+        return new ArrayList<>(shelterList.getShelters(needsPetFriendlyShelter(),
+                needsMedicalShelter(), getShelterGroupSize()));
+    }
+
     private int shelterAreaRank(Location origin, Location destination) {
         if (destination == null) return 3;
         String zip = shelterText(origin.getZipCode());

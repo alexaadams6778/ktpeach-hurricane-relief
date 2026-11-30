@@ -1,8 +1,6 @@
 package com.controllers;
 
 import java.io.IOException;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import com.model.HelpRequest;
 import com.model.HurricaneReliefSystem;
@@ -95,23 +93,16 @@ public class ShelterDetailsController {
 
     @FXML
     private void getDirections() {
-        HurricaneReliefSystem system = HurricaneReliefSystem.getInstance();
-        Shelter shelter = system.getCurrentShelter();
-        if (shelter == null || shelter.getLocation() == null) return;
-        String destination = address(shelter.getLocation());
-        if (destination.isEmpty()) return;
-        String url = "https://www.google.com/maps/dir/?api=1&destination="
-                + URLEncoder.encode(destination, StandardCharsets.UTF_8);
-        Location origin = system.getShelterSearchLocation();
-        if (origin != null && !address(origin).isEmpty()) {
-            url += "&origin=" + URLEncoder.encode(address(origin), StandardCharsets.UTF_8);
-        }
+        Shelter shelter = HurricaneReliefSystem.getInstance().getCurrentShelter();
+        if (shelter == null) return;
         try {
-            App.openWebPage(url);
-        } catch (RuntimeException e) {
-            showFeedback("Directions could not be opened in your browser.");
+            App.openMap(shelter, "shelter-details");
+        } catch (IOException e) {
+            showFeedback("The map screen could not be opened.");
         }
     }
+
+    @FXML private void showMap() throws IOException { App.openMap(null, "shelter-details"); }
 
     @FXML private void showShelters() throws IOException { App.setRoot("shelters"); }
     @FXML private void showHome() throws IOException { App.setRoot("home"); }

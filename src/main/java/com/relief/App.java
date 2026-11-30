@@ -1,7 +1,10 @@
 package com.relief;
 
 import javafx.application.Application;
-import javafx.application.HostServices;
+import com.model.HurricaneReliefSystem;
+import com.model.Shelter;
+import com.model.User;
+import java.util.UUID;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
@@ -15,11 +18,12 @@ import java.io.IOException;
 public class App extends Application {
 
     private static Scene scene;
-    private static HostServices hostServices;
+    private static Shelter mapDestination;
+    private static UUID mapOwner;
+    private static String mapReturnPage = "home";
 
     @Override
     public void start(Stage stage) throws IOException {
-        hostServices = getHostServices();
         scene = new Scene(loadFXML("signup"), 375, 780);
         stage.setTitle("KTPeach — Hurricane Relief");
         stage.setMinWidth(375);
@@ -32,9 +36,24 @@ public class App extends Application {
         scene.setRoot(loadFXML(fxml));
     }
 
-    public static void openWebPage(String url) {
-        if (hostServices == null) throw new IllegalStateException("The application is not running.");
-        hostServices.showDocument(url);
+    /** A null destination asks the map page to find the closest suitable shelter. */
+    public static void openMap(Shelter destination, String returnPage) throws IOException {
+        User user = HurricaneReliefSystem.getInstance().getCurrentUser();
+        mapOwner = user == null ? null : user.getUserID();
+        mapDestination = destination;
+        mapReturnPage = "shelter-details".equals(returnPage) || "shelters".equals(returnPage)
+                ? returnPage : "home";
+        setRoot("map");
+    }
+
+    public static Shelter getMapDestination() {
+        User user = HurricaneReliefSystem.getInstance().getCurrentUser();
+        return user != null && user.getUserID().equals(mapOwner) ? mapDestination : null;
+    }
+
+    public static String getMapReturnPage() {
+        User user = HurricaneReliefSystem.getInstance().getCurrentUser();
+        return user != null && user.getUserID().equals(mapOwner) ? mapReturnPage : "home";
     }
 
     private static Parent loadFXML(String fxml) throws IOException {

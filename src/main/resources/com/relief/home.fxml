@@ -53,39 +53,33 @@
                     </VBox>
                     <VBox spacing="10">
                         <Label text="Your requests" styleClass="section-title"/>
-                        <Label fx:id="requestSummaryLabel" text="No current requests"
-                               wrapText="true" styleClass="muted"/>
-                        <VBox fx:id="latestRequestCard" spacing="12" visible="false" managed="false"
-                              styleClass="latest-request-card">
+                        <Label fx:id="requestSummaryLabel" text="No current requests" wrapText="true" styleClass="muted"/>
+                        <VBox fx:id="latestRequestCard" spacing="12" visible="false" managed="false" styleClass="latest-request-card">
                             <HBox alignment="CENTER_LEFT" spacing="10">
                                 <Label text="MOST RECENT REQUEST" styleClass="latest-request-caption"/>
                                 <Region HBox.hgrow="ALWAYS"/>
                                 <Label fx:id="requestStatusLabel" styleClass="latest-request-status"/>
                             </HBox>
-                            <Label fx:id="requestDescriptionLabel" wrapText="true" maxWidth="Infinity"
-                                   styleClass="latest-request-title"/>
+                            <Label fx:id="requestDescriptionLabel" wrapText="true" maxWidth="Infinity" styleClass="latest-request-title"/>
                             <HBox alignment="CENTER_LEFT" spacing="10">
                                 <Label fx:id="requestPeopleLabel" styleClass="muted"/>
                                 <Region HBox.hgrow="ALWAYS"/>
                                 <Label fx:id="requestUrgencyLabel" styleClass="latest-request-urgency"/>
                             </HBox>
                             <Label fx:id="requestLocationLabel" wrapText="true" styleClass="muted"/>
-                            <Button text="View request →" onAction="#showRequestStatus" maxWidth="Infinity"
-                                    styleClass="latest-request-link"/>
+                            <Button text="View request →" onAction="#showRequestStatus" maxWidth="Infinity" styleClass="latest-request-link"/>
                         </VBox>
                     </VBox>
                     <VBox spacing="10">
-                        <Label text="Find a shelter"
-                            styleClass="section-title"/>
-                        <Button text="Find shelters near your location →" onAction="#showShelters"
-                                maxWidth="Infinity" styleClass="latest-request-link"/>
+                        <Label text="Find a shelter" styleClass="section-title"/>
+                        <Button text="Find shelters near your location →" onAction="#showShelters" maxWidth="Infinity" styleClass="latest-request-link"/>
                     </VBox>
                 </VBox>
             </content>
         </ScrollPane>
     </center>
     <bottom>
-        <HBox fillHeight="false" alignment="CENTER" styleClass="bottom-nav" spacing="8">
+        <HBox fillHeight="false" alignment="CENTER" styleClass="bottom-nav, map-bottom-nav" spacing="8">
             <Button minWidth="0" prefWidth="0" maxWidth="Infinity" minHeight="44" prefHeight="44" maxHeight="44" HBox.hgrow="ALWAYS" styleClass="nav-button, nav-selected" onAction="#refresh" accessibleText="Home">
                 <graphic>
                     <VBox alignment="CENTER" spacing="5">
@@ -99,6 +93,14 @@
                     <VBox alignment="CENTER" spacing="5">
                         <SVGPath content="M 6 2 L 16 2 L 20 6 L 20 22 L 6 22 Z M 9 9 L 17 9 M 9 13 L 17 13 M 9 17 L 15 17" styleClass="icon"/>
                         <Label text="Requests" styleClass="nav-label"/>
+                    </VBox>
+                </graphic>
+            </Button>
+            <Button minWidth="56" prefWidth="56" maxWidth="56" minHeight="56" prefHeight="56" maxHeight="56" onAction="#showMap" styleClass="map-nav-button" accessibleText="Map to closest suitable shelter">
+                <graphic>
+                    <VBox alignment="CENTER" spacing="2">
+                        <SVGPath content="M 3 5 L 9 2 L 15 5 L 21 2 L 21 19 L 15 22 L 9 19 L 3 22 Z M 9 2 L 9 19 M 15 5 L 15 22" styleClass="map-nav-icon"/>
+                        <Label text="Map" styleClass="map-nav-label"/>
                     </VBox>
                 </graphic>
             </Button>
