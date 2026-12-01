@@ -328,6 +328,19 @@
 .volunteer-explanation-text { -fx-font-size: 11px; -fx-text-fill: #173f39; -fx-font-weight: normal; }
 .volunteer-view-link { -fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #17574d; }
 .volunteer-standard-status { -fx-font-size: 11px; -fx-text-fill: #17574d; -fx-font-weight: normal; }
+.volunteer-detail-title { -fx-font-size: 24px; -fx-font-weight: bold; -fx-text-fill: #173f39; }
+.volunteer-detail-subtitle { -fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #173f39; }
+.volunteer-detail-card {
+    -fx-background-color: white;
+    -fx-background-radius: 14;
+    -fx-border-color: #d7e1da;
+    -fx-border-radius: 14;
+    -fx-padding: 14 16;
+}
+.volunteer-detail-heading { -fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #173f39; }
+.volunteer-detail-metric { -fx-font-size: 15px; -fx-font-weight: bold; -fx-text-fill: #173f39; }
+.volunteer-shelter-eyebrow { -fx-font-size: 9px; -fx-font-weight: bold; -fx-text-fill: #17574d; }
+.volunteer-detail-success { -fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #17574d; }
 
 /* Admin home uses the existing shared header, cards and navigation styles. */
 .admin-shelter-card {
