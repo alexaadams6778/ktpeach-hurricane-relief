@@ -388,4 +388,80 @@ public class HurricaneReliefSystemTest {
         assertFalse(system.viewRequest(unsaved));
         assertNull(system.getCurrentRequest());
     }
+
+    @Test
+    void testVerifyShelterManagerMatchesOnlyShelterManager() {
+        Shelter shelter = new Shelter("Military Magnet Academy Shelter",
+                charlestonLocation, 300, 45, true, true, new ArrayList<Resource>());
+        ShelterManager manager = new ShelterManager(UUID.randomUUID(),
+                "ShelterManager", "Felix", "Vance", "felix.shelter", "pw",
+                "felix@example.com", "843-555-0144", dob, charlestonLocation,
+                new ArrayList<EmergencyContact>(), new ArrayList<String>(), shelter);
+
+        assertTrue(system.verifyShelterManager(manager));
+        assertFalse(system.verifyShelterManager(createVolunteer("rosa")));
+        assertFalse(system.verifyShelterManager(null));
+    }
+
+    @Test
+    void testGetIncomingRequestsForManagerFiltersByShelterAndActiveStatus() {
+        Shelter assigned = new Shelter("Military Magnet Academy Shelter",
+                charlestonLocation, 300, 45, true, true, new ArrayList<Resource>());
+        Shelter other = new Shelter("Other Shelter",
+                charlestonLocation, 100, 10, true, true, new ArrayList<Resource>());
+        ShelterManager manager = new ShelterManager(UUID.randomUUID(),
+                "ShelterManager", "Felix", "Vance", "felix.shelter", "pw",
+                "felix@example.com", "843-555-0144", dob, charlestonLocation,
+                new ArrayList<EmergencyContact>(), new ArrayList<String>(), assigned);
+
+        HelpRequest assignedMatch = createRequest(createVictim("frank1"),
+                charlestonLocation, new ArrayList<Skill>(), Status.ASSIGNED);
+        assignedMatch.setSelectedShelter(assigned);
+
+        HelpRequest inProgressMatch = createRequest(createVictim("frank2"),
+                charlestonLocation, new ArrayList<Skill>(), Status.IN_PROGRESS);
+        inProgressMatch.setSelectedShelter(assigned);
+
+        HelpRequest openIgnored = createRequest(createVictim("frank3"),
+                charlestonLocation, new ArrayList<Skill>(), Status.OPEN);
+        openIgnored.setSelectedShelter(assigned);
+
+        HelpRequest completeIgnored = createRequest(createVictim("frank4"),
+                charlestonLocation, new ArrayList<Skill>(), Status.COMPLETE);
+        completeIgnored.setSelectedShelter(assigned);
+
+        HelpRequest otherShelterIgnored = createRequest(createVictim("frank5"),
+                charlestonLocation, new ArrayList<Skill>(), Status.IN_PROGRESS);
+        otherShelterIgnored.setSelectedShelter(other);
+
+        requestList.addRequest(assignedMatch);
+        requestList.addRequest(inProgressMatch);
+        requestList.addRequest(openIgnored);
+        requestList.addRequest(completeIgnored);
+        requestList.addRequest(otherShelterIgnored);
+
+        ArrayList<HelpRequest> incoming = system.getIncomingRequestsForManager(manager);
+
+        assertEquals(2, incoming.size());
+        assertTrue(incoming.contains(assignedMatch));
+        assertTrue(incoming.contains(inProgressMatch));
+    }
+
+    @Test
+    void testCompleteRequestHandlesNullVolunteerSafely() {
+        Shelter shelter = new Shelter("Military Magnet Academy Shelter",
+                charlestonLocation, 300, 45, true, true, new ArrayList<Resource>());
+        ShelterManager manager = new ShelterManager(UUID.randomUUID(),
+                "ShelterManager", "Felix", "Vance", "felix.shelter", "pw",
+                "felix@example.com", "843-555-0144", dob, charlestonLocation,
+                new ArrayList<EmergencyContact>(), new ArrayList<String>(), shelter);
+
+        HelpRequest request = createRequest(createVictim("frank"),
+                charlestonLocation, new ArrayList<Skill>(), Status.IN_PROGRESS);
+        requestList.addRequest(request);
+
+        assertTrue(system.completeRequest(manager, request));
+        assertEquals(Status.COMPLETE, request.getStatus());
+        assertFalse(system.completeRequest(null, request));
+    }
 }
