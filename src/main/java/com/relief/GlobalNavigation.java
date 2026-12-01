@@ -129,8 +129,13 @@ final class GlobalNavigation {
         avatar.setAccessibleText(name.isEmpty() ? "Open account menu" : "Open account menu for " + name);
 
         HurricaneReliefSystem system = HurricaneReliefSystem.getInstance();
-        MenuItem profile = new MenuItem("Profile");
-        profile.setOnAction(event -> navigate(Item.PROFILE, page, screen));
+        boolean profileAvailable = App.hasView("profile");
+        MenuItem profile = new MenuItem(profileAvailable ? "Profile" : "Profile coming soon");
+        if (profileAvailable) {
+            profile.setOnAction(event -> navigate(Item.PROFILE, page, screen));
+        } else {
+            profile.setDisable(true);
+        }
         MenuItem switchAccount = new MenuItem("Switch account");
         switchAccount.setOnAction(event -> returnToLogin(system::switchAccount, screen));
         MenuItem logout = new MenuItem("Log out");
