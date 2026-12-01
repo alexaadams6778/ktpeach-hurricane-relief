@@ -528,4 +528,60 @@ public class HurricaneReliefSystemTest {
 
         assertSame(selected, system.getRecommendedShelter(request));
     }
+
+    @Test
+    void testVolunteerLinksRecommendedShelterForTransportationRequestWhenUnset() {
+        Shelter match = new Shelter("Military Magnet Academy Shelter",
+                charlestonLocation, 300, 45, true, true, new ArrayList<Resource>());
+        match.setHasMedicalStaff(true);
+        shelterList.addShelter(match);
+
+        Volunteer volunteer = createVolunteer("rosa");
+        ArrayList<Skill> skills = new ArrayList<Skill>();
+        skills.add(Skill.TRANSPORTATION);
+        HelpRequest request = createRequest(createVictim("frank"),
+                charlestonLocation, skills, Status.OPEN);
+        request.setRequiresMedicalStaff(true);
+
+        assertTrue(system.volunteer(volunteer, request));
+        assertSame(match, request.getSelectedShelter());
+        assertSame(request, system.getCurrentRequest());
+    }
+
+    @Test
+    void testVolunteerPreservesExistingSelectedShelter() {
+        Shelter chosen = new Shelter("Chosen Shelter", charlestonLocation,
+                200, 10, true, true, new ArrayList<Resource>());
+        Shelter other = new Shelter("Other Shelter", charlestonLocation,
+                200, 5, true, true, new ArrayList<Resource>());
+        shelterList.addShelter(other);
+        shelterList.addShelter(chosen);
+
+        Volunteer volunteer = createVolunteer("rosa");
+        ArrayList<Skill> skills = new ArrayList<Skill>();
+        skills.add(Skill.TRANSPORTATION);
+        HelpRequest request = createRequest(createVictim("frank"),
+                charlestonLocation, skills, Status.OPEN);
+        request.setSelectedShelter(chosen);
+
+        assertTrue(system.volunteer(volunteer, request));
+        assertSame(chosen, request.getSelectedShelter());
+    }
+
+    @Test
+    void testVolunteerDoesNotAssignShelterForNonTransportationRequest() {
+        Shelter shelter = new Shelter("Military Magnet Academy Shelter",
+                charlestonLocation, 300, 45, true, true, new ArrayList<Resource>());
+        shelterList.addShelter(shelter);
+
+        Volunteer volunteer = createVolunteer("rosa");
+        volunteer.addSkill(Skill.CONSTRUCTION);
+        ArrayList<Skill> skills = new ArrayList<Skill>();
+        skills.add(Skill.CONSTRUCTION);
+        HelpRequest request = createRequest(createVictim("frank"),
+                charlestonLocation, skills, Status.OPEN);
+
+        assertTrue(system.volunteer(volunteer, request));
+        assertNull(request.getSelectedShelter());
+    }
 }
