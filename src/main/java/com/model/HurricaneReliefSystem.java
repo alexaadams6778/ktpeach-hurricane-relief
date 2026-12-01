@@ -595,7 +595,19 @@ public class HurricaneReliefSystem {
      * @return true if the user is a SystemAdmin
      */
     public boolean verifyAdmin(User user) {
-        return user.getType().equalsIgnoreCase("SystemAdmin");
+        return user != null && user.getType() != null
+                && user.getType().equalsIgnoreCase("SystemAdmin");
+    }
+
+    /**
+     * Determines whether a user has shelter manager permissions.
+     * @param user the user to check
+     * @return true if the user is a ShelterManager
+     */
+    public boolean verifyShelterManager(User user) {
+        return user instanceof ShelterManager
+                && user.getType() != null
+                && user.getType().equalsIgnoreCase("ShelterManager");
     }
 
     /**
@@ -831,6 +843,48 @@ public class HurricaneReliefSystem {
     }
 
     /**
+     * Returns the shelter assigned to a shelter manager, resolved against the canonical shelter list.
+     * @param manager the shelter manager
+     * @return the manager's assigned shelter, or null if none is assigned
+     */
+    public Shelter getAssignedShelter(ShelterManager manager) {
+        if (manager == null || manager.getAssignedShelter() == null) {
+            return null;
+        }
+        Shelter assigned = manager.getAssignedShelter();
+        if (assigned.getShelterID() != null) {
+            for (Shelter shelter : shelterList.getShelters()) {
+                if (assigned.getShelterID().equals(shelter.getShelterID())) {
+                    return shelter;
+                }
+            }
+        }
+        return assigned;
+    }
+
+    /**
+     * Returns active incoming help requests (Assigned or In Progress) targeting
+     * the shelter manager's assigned shelter.
+     * @param manager the shelter manager viewing incoming requests
+     * @return the list of matching active incoming requests
+     */
+    public ArrayList<HelpRequest> getIncomingRequestsForManager(ShelterManager manager) {
+        ArrayList<HelpRequest> incoming = new ArrayList<HelpRequest>();
+        Shelter assigned = getAssignedShelter(manager);
+        if (assigned == null || assigned.getShelterID() == null) {
+            return incoming;
+        }
+        for (HelpRequest request : requestList.getRequests()) {
+            if (request != null && request.isActiveAssignment()
+                    && request.getSelectedShelter() != null
+                    && assigned.getShelterID().equals(request.getSelectedShelter().getShelterID())) {
+                incoming.add(request);
+            }
+        }
+        return incoming;
+    }
+
+    /**
      * Checks a family and optional pet into a shelter.
      * @param shelter the shelter receiving the family
      * @param memberNames the names of family members checking in
@@ -838,11 +892,11 @@ public class HurricaneReliefSystem {
      * @return true if the family was checked in successfully
      */
     public boolean checkInFamily(Shelter shelter, ArrayList<String> memberNames, String pet) {
-        if(shelter == null) return false;
-        
+        if (shelter == null || memberNames == null) return false;
+
         return shelter.checkInFamily(memberNames, pet);
     }
-    
+
     /**
      * Marks a request complete when the user has manager or administrator permission.
      * @param user the user attempting to complete the request
@@ -850,8 +904,9 @@ public class HurricaneReliefSystem {
      * @return true if the request was completed successfully
      */
     public boolean completeRequest(User user, HelpRequest request) {
-        if (!(user.getType().equalsIgnoreCase("ShelterManager"))
-                && !(user.getType().equalsIgnoreCase("SystemAdmin"))) {
+        if (user == null || user.getType() == null
+                || (!(user.getType().equalsIgnoreCase("ShelterManager"))
+                && !(user.getType().equalsIgnoreCase("SystemAdmin")))) {
             System.out.println(
                     "Only a shelter manager can mark a relief request as complete.");
             return false;
@@ -868,7 +923,9 @@ public class HurricaneReliefSystem {
 
         User assignedVolunteer = request.getAssignedVolunteer();
 
-        if (assignedVolunteer.getType().equalsIgnoreCase("Volunteer")) {
+        if (assignedVolunteer != null
+                && assignedVolunteer.getType() != null
+                && assignedVolunteer.getType().equalsIgnoreCase("Volunteer")) {
             ((Volunteer) assignedVolunteer).releaseRequest(request);
         }
 

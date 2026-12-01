@@ -34,7 +34,7 @@ public class DataWriter extends DataConstants {
             jsonShelters.add(getShelterJSON(shelters.get(i)));
         }
 
-        try (FileWriter file = new FileWriter(getFileWritingPath(SHELTER_FILE_NAME_JSON, SHELTER_FILE_NAME_JSON))) {
+        try (FileWriter file = new FileWriter(getFileWritingPath(SHELTER_FILE_NAME, SHELTER_FILE_NAME_JSON))) {
 
             file.write(jsonShelters.toJSONString());
             file.flush();

@@ -17,7 +17,7 @@
                     <Label text="HURRICANE RELIEF" styleClass="brand-subtitle"/>
                 </VBox>
                 <Region HBox.hgrow="ALWAYS"/>
-                <Button fx:id="profileButton" text="?" styleClass="avatar" accessibleText="Open profile"/>
+                <Button fx:id="profileButton" text="?" styleClass="avatar" onAction="#showProfile" accessibleText="Open profile"/>
             </HBox>
             <VBox spacing="5">
                 <Label fx:id="greetingLabel" text="Hi!" styleClass="greeting"/>
@@ -29,14 +29,19 @@
         <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="home-scroll">
             <content>
                 <VBox spacing="22" fillWidth="true" styleClass="home-content">
-                    <VBox spacing="7" styleClass="support-card">
+                    <VBox spacing="7" styleClass="support-card, admin-shelter-card">
                         <Label text="YOUR SHELTER" styleClass="eyebrow"/>
-                        <Label text="No current shelter information" wrapText="true" styleClass="admin-shelter-title"/>
+                        <Label fx:id="shelterNameLabel" text="No current shelter information" wrapText="true" styleClass="admin-shelter-title"/>
+                        <Label fx:id="shelterStatusLabel" text="" wrapText="true" visible="false" managed="false" styleClass="support-description"/>
                     </VBox>
-                    <VBox spacing="14">
-                        <Label text="Incoming relief requests" styleClass="section-title"/>
-                        <Label text="0 active requests" styleClass="muted"/>
-                        <Label text="No current requests" wrapText="true" styleClass="muted"/>
+                    <VBox spacing="12">
+                        <VBox spacing="4">
+                            <Label text="Incoming relief requests" styleClass="section-title"/>
+                            <Label fx:id="requestCountLabel" text="0 active requests" styleClass="muted"/>
+                        </VBox>
+                        <Label fx:id="feedbackLabel" text="" wrapText="true" visible="false" managed="false" styleClass="requests-feedback"/>
+                        <Label fx:id="emptyStateLabel" text="No current requests" wrapText="true" styleClass="muted"/>
+                        <VBox fx:id="requestsBox" spacing="16"/>
                     </VBox>
                 </VBox>
             </content>
@@ -52,7 +57,7 @@
                     </VBox>
                 </graphic>
             </Button>
-            <Button minWidth="0" prefWidth="0" maxWidth="Infinity" minHeight="44" prefHeight="44" maxHeight="44" HBox.hgrow="ALWAYS" styleClass="nav-button" accessibleText="Requests">
+            <Button minWidth="0" prefWidth="0" maxWidth="Infinity" minHeight="44" prefHeight="44" maxHeight="44" HBox.hgrow="ALWAYS" styleClass="nav-button" onAction="#showRequests" accessibleText="Requests">
                 <graphic>
                     <VBox alignment="CENTER" spacing="5">
                         <SVGPath content="M 6 2 L 16 2 L 20 6 L 20 22 L 6 22 Z M 9 9 L 17 9 M 9 13 L 17 13 M 9 17 L 15 17" styleClass="icon"/>
@@ -60,7 +65,7 @@
                     </VBox>
                 </graphic>
             </Button>
-            <Button minWidth="0" prefWidth="0" maxWidth="Infinity" minHeight="44" prefHeight="44" maxHeight="44" HBox.hgrow="ALWAYS" styleClass="nav-button" accessibleText="Shelters">
+            <Button minWidth="0" prefWidth="0" maxWidth="Infinity" minHeight="44" prefHeight="44" maxHeight="44" HBox.hgrow="ALWAYS" styleClass="nav-button" onAction="#showShelters" accessibleText="Shelters">
                 <graphic>
                     <VBox alignment="CENTER" spacing="5">
                         <SVGPath content="M 2 10 L 12 2 L 22 10 M 5 8 L 5 22 L 10 22 L 10 14 L 14 14 L 14 22 L 19 22 L 19 8" styleClass="icon"/>
@@ -68,7 +73,7 @@
                     </VBox>
                 </graphic>
             </Button>
-            <Button minWidth="0" prefWidth="0" maxWidth="Infinity" minHeight="44" prefHeight="44" maxHeight="44" HBox.hgrow="ALWAYS" styleClass="nav-button" accessibleText="Profile">
+            <Button minWidth="0" prefWidth="0" maxWidth="Infinity" minHeight="44" prefHeight="44" maxHeight="44" HBox.hgrow="ALWAYS" styleClass="nav-button" onAction="#showProfile" accessibleText="Profile">
                 <graphic>
                     <VBox alignment="CENTER" spacing="5">
                         <SVGPath content="M 16 6 A 4 4 0 1 1 8 6 A 4 4 0 1 1 16 6 M 4 22 L 4 19 C 4 13 20 13 20 19 L 20 22" styleClass="icon"/>
