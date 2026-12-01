@@ -55,7 +55,7 @@ public class RequestsController {
     }
     private Label label(String text, String style) { Label label = new Label(text); label.getStyleClass().add(style); return label; }
     private void navigate(String page) { try { App.setRoot(page); } catch (IOException e) { showFeedback("The screen could not be opened. Please try again."); } }
-    @FXML private void showHome() { navigate("home"); }
+    @FXML private void showHome() { navigate(App.getHomePage()); }
     @FXML private void showShelters() { navigate("shelters"); }
     @FXML private void showCreateRequest() { navigate("createRequest"); }
     @FXML private void showMap() { try { App.openMap(null, "requests"); } catch (IOException e) { showFeedback("The map could not be opened."); } }

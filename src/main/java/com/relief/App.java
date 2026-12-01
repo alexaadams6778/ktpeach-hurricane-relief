@@ -36,13 +36,50 @@ public class App extends Application {
         scene.setRoot(loadFXML(fxml));
     }
 
-    /** A null destination uses the latest request's choice when active, otherwise the closest match. */
+    /**
+     * Returns the FXML name of the home screen for the currently logged-in user.
+     *
+     * @return the role-specific home FXML name
+     */
+    public static String getHomePage() {
+        User user = HurricaneReliefSystem.getInstance().getCurrentUser();
+        if (user != null && user.getType() != null) {
+            if (user.getType().equalsIgnoreCase("Volunteer")) {
+                return "volunteer-home";
+            }
+            if (user.getType().equalsIgnoreCase("ShelterManager")) {
+                return "admin-home";
+            }
+        }
+        return "home";
+    }
+
+    /**
+     * Checks whether an FXML view resource exists in the application package.
+     *
+     * @param fxml the FXML file name without extension
+     * @return true if the FXML resource can be loaded
+     */
+    public static boolean hasView(String fxml) {
+        return fxml != null && App.class.getResource(fxml + ".fxml") != null;
+    }
+
+    /**
+     * Opens the map screen for the given destination shelter and return page.
+     * A null destination uses the latest request's choice when active, otherwise the closest match.
+     *
+     * @param destination the shelter to route to, or null to auto-select
+     * @param returnPage the FXML screen name to return to when going back
+     * @throws IOException if the map screen cannot be loaded
+     */
     public static void openMap(Shelter destination, String returnPage) throws IOException {
         User user = HurricaneReliefSystem.getInstance().getCurrentUser();
         mapOwner = user == null ? null : user.getUserID();
         mapDestination = destination;
-        mapReturnPage = "shelter-details".equals(returnPage) || "shelters".equals(returnPage) || "requests".equals(returnPage)
-                ? returnPage : "home";
+        mapReturnPage = "shelter-details".equals(returnPage) || "shelters".equals(returnPage)
+                || "requests".equals(returnPage) || "volunteer-home".equals(returnPage)
+                || "admin-home".equals(returnPage)
+                ? returnPage : getHomePage();
         setRoot("map");
     }
 
@@ -51,9 +88,14 @@ public class App extends Application {
         return user != null && user.getUserID().equals(mapOwner) ? mapDestination : null;
     }
 
+    /**
+     * Returns the screen name the map back action should navigate to.
+     *
+     * @return the return page FXML name
+     */
     public static String getMapReturnPage() {
         User user = HurricaneReliefSystem.getInstance().getCurrentUser();
-        return user != null && user.getUserID().equals(mapOwner) ? mapReturnPage : "home";
+        return user != null && user.getUserID().equals(mapOwner) ? mapReturnPage : getHomePage();
     }
 
     private static Parent loadFXML(String fxml) throws IOException {

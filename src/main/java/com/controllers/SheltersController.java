@@ -142,7 +142,7 @@ public class SheltersController {
 
     @FXML private void showMap() throws IOException { App.openMap(null, "shelters"); }
 
-    @FXML private void showHome() throws IOException { App.setRoot("home"); }
+    @FXML private void showHome() throws IOException { App.setRoot(App.getHomePage()); }
 
     private void setEditorShown(boolean shown) {
         locationEditor.setVisible(shown);

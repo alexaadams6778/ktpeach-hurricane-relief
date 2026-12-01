@@ -160,7 +160,7 @@ public class MapPageController {
     }
 
     @FXML private void goBack() { navigate(App.getMapReturnPage()); }
-    @FXML private void showHome() { navigate("home"); }
+    @FXML private void showHome() { navigate(App.getHomePage()); }
     @FXML private void showShelters() { navigate("shelters"); }
 
     @FXML
