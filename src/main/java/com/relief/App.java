@@ -44,6 +44,18 @@ public class App extends Application {
         scene.setRoot(loadFXML(fxml));
     }
 
+    static void returnToLogin(Runnable endSession) throws IOException {
+        Parent login = loadFXML("login");
+        try {
+            endSession.run();
+        } finally {
+            mapDestination = null;
+            mapOwner = null;
+            mapReturnPage = "home";
+            scene.setRoot(login);
+        }
+    }
+
     /**
      * Returns the FXML name of the home screen for the currently logged-in user.
      *

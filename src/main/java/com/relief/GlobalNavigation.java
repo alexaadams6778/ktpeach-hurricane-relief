@@ -5,10 +5,14 @@ import com.model.User;
 import java.io.IOException;
 import java.util.Locale;
 import javafx.geometry.Pos;
+import javafx.geometry.Side;
 import javafx.scene.Node;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
+import javafx.scene.control.MenuItem;
+import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -122,8 +126,39 @@ final class GlobalNavigation {
         String name = (first + " " + last).strip();
         String initials = initial(first) + initial(last);
         avatar.setText(initials.isEmpty() ? "?" : initials.toUpperCase(Locale.ROOT));
-        avatar.setAccessibleText(name.isEmpty() ? "Open profile" : "Open profile for " + name);
-        avatar.setOnAction(event -> navigate(Item.PROFILE, page, screen));
+        avatar.setAccessibleText(name.isEmpty() ? "Open account menu" : "Open account menu for " + name);
+
+        HurricaneReliefSystem system = HurricaneReliefSystem.getInstance();
+        boolean profileAvailable = App.hasView("profile");
+        MenuItem profile = new MenuItem(profileAvailable ? "Profile" : "Profile coming soon");
+        if (profileAvailable) {
+            profile.setOnAction(event -> navigate(Item.PROFILE, page, screen));
+        } else {
+            profile.setDisable(true);
+        }
+        MenuItem switchAccount = new MenuItem("Switch account");
+        switchAccount.setOnAction(event -> returnToLogin(system::switchAccount, screen));
+        MenuItem logout = new MenuItem("Log out");
+        logout.setOnAction(event -> returnToLogin(system::logout, screen));
+        ContextMenu menu = new ContextMenu(profile, new SeparatorMenuItem(), switchAccount, logout);
+        menu.setStyle("-fx-color: #f7f9f5; -fx-control-inner-background: white; -fx-box-border: #adc4ba;");
+        avatar.setContextMenu(menu);
+        Button anchor = avatar;
+        avatar.setOnAction(event -> {
+            if (menu.isShowing()) {
+                menu.hide();
+            } else {
+                menu.show(anchor, Side.BOTTOM, 0, 0);
+            }
+        });
+    }
+
+    private static void returnToLogin(Runnable endSession, BorderPane screen) {
+        try {
+            App.returnToLogin(endSession);
+        } catch (IOException e) {
+            showMessage(Alert.AlertType.ERROR, "Account", "Could not open the login screen. Please try again.", screen);
+        }
     }
 
     private static String initial(String name) {

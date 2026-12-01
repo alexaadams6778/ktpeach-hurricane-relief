@@ -490,8 +490,22 @@ public class HurricaneReliefSystem {
      * Saves user data and clears the current user session.
      */
     public void logout() {
+        try {
+            userList.save();
+        } finally {
+            clearSession();
+        }
+    }
+
+    /**
+     * Ends the current session so another account can sign in.
+     */
+    public void switchAccount() {
+        clearSession();
+    }
+
+    private void clearSession() {
         clearShelterSearch();
-        userList.save();
         currentUser = null;
         currentRequest = null;
     }
