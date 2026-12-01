@@ -820,6 +820,14 @@ public class HurricaneReliefSystem {
         }
 
         volunteer.acceptRequest(request);
+        if (request.getSelectedShelter() == null
+                && request.getNeededSkills() != null
+                && request.getNeededSkills().contains(Skill.TRANSPORTATION)) {
+            Shelter recommended = getRecommendedShelter(request);
+            if (recommended != null) {
+                request.setSelectedShelter(recommended);
+            }
+        }
         currentRequest = request;
         requestList.save();
         return true;
