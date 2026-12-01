@@ -788,12 +788,14 @@ public class HurricaneReliefSystem {
     }
 
     /**
-     * Returns open requests a volunteer is qualified to accept.
-     * @param volunteer the volunteer searching for requests
-     * @return the available matching requests
+     * Assigns an eligible open request to a qualified volunteer and persists the update.
+     * @param user the volunteer accepting the request
+     * @param request the help request to accept
+     * @return true if the request was assigned successfully
      */
     public boolean volunteer(User user, HelpRequest request) {
-        if (!(user.getType().equalsIgnoreCase("Volunteer"))) {
+        if (user == null || user.getType() == null
+                || !(user.getType().equalsIgnoreCase("Volunteer"))) {
             return false;
         }
 
@@ -882,6 +884,46 @@ public class HurricaneReliefSystem {
             }
         }
         return incoming;
+    }
+
+    /**
+     * Returns the selected shelter for a help request, or the closest matching
+     * open shelter meeting the request's group size, pet policy, and medical needs.
+     *
+     * @param request the help request to match
+     * @return the recommended shelter, or null if no eligible shelter is available
+     */
+    public Shelter getRecommendedShelter(HelpRequest request) {
+        if (request == null) {
+            return null;
+        }
+        if (request.getSelectedShelter() != null) {
+            Shelter selected = request.getSelectedShelter();
+            if (selected.getShelterID() != null) {
+                for (Shelter shelter : shelterList.getShelters()) {
+                    if (selected.getShelterID().equals(shelter.getShelterID())) {
+                        return shelter;
+                    }
+                }
+            }
+            return selected;
+        }
+        boolean needsPets = request.getNumberOfPets() > 0;
+        boolean needsMedical = request.requiresMedicalStaff()
+                || (request.getNeededSkills() != null
+                && (request.getNeededSkills().contains(Skill.MEDICAL)
+                || request.getNeededSkills().contains(Skill.EMT)));
+        int groupSize = Math.max(1, request.getNumberOfPeople());
+        ArrayList<Shelter> candidates = shelterList.getShelters(needsPets, needsMedical, groupSize);
+        if (candidates.isEmpty()) {
+            return null;
+        }
+        Location origin = request.getLocation();
+        if (origin != null) {
+            candidates.sort(java.util.Comparator.comparingInt(
+                    shelter -> shelterAreaRank(origin, shelter.getLocation())));
+        }
+        return candidates.get(0);
     }
 
     /**

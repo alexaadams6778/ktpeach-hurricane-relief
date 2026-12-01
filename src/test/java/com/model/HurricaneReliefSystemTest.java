@@ -20,8 +20,10 @@ public class HurricaneReliefSystemTest {
     private HurricaneReliefSystem system;
     private UserList userList;
     private RequestList requestList;
+    private ShelterList shelterList;
     private ArrayList<User> originalUsers;
     private ArrayList<HelpRequest> originalRequests;
+    private ArrayList<Shelter> originalShelters;
     private MockedStatic<DataWriter> mockedDataWriter;
     private Date dob;
     private Location charlestonLocation;
@@ -33,14 +35,17 @@ public class HurricaneReliefSystemTest {
         system = HurricaneReliefSystem.getInstance();
         userList = UserList.getInstance();
         requestList = RequestList.getInstance();
+        shelterList = ShelterList.getInstance();
 
         system.logout();
 
         originalUsers = new ArrayList<User>(userList.getUsers());
         originalRequests = new ArrayList<HelpRequest>(requestList.getRequests());
+        originalShelters = new ArrayList<Shelter>(shelterList.getShelters());
 
         userList.getUsers().clear();
         requestList.getRequests().clear();
+        shelterList.getShelters().clear();
 
         dob = new SimpleDateFormat("yyyy-MM-dd").parse("1990-04-12");
         charlestonLocation = new Location(
@@ -56,6 +61,9 @@ public class HurricaneReliefSystemTest {
 
         requestList.getRequests().clear();
         requestList.getRequests().addAll(originalRequests);
+
+        shelterList.getShelters().clear();
+        shelterList.getShelters().addAll(originalShelters);
 
         if (mockedDataWriter != null) {
             mockedDataWriter.close();
@@ -463,5 +471,61 @@ public class HurricaneReliefSystemTest {
         assertTrue(system.completeRequest(manager, request));
         assertEquals(Status.COMPLETE, request.getStatus());
         assertFalse(system.completeRequest(null, request));
+    }
+
+    @Test
+    void testVolunteerHandlesNullUserSafely() {
+        HelpRequest request = createRequest(createVictim("frank"),
+                charlestonLocation, new ArrayList<Skill>(), Status.OPEN);
+
+        assertFalse(system.volunteer(null, request));
+    }
+
+    @Test
+    void testGetRecommendedShelterMatchesPetsMedicalCapacityAndArea() {
+        Location northCharleston = new Location(
+                "2950 Carner Ave", "North Charleston", "SC", "29405");
+        Location tallahassee = new Location(
+                "1200 Civic Center Rd", "Tallahassee", "FL", "32301");
+
+        Shelter noPets = new Shelter("No Pets Shelter", charlestonLocation,
+                200, 10, false, true, new ArrayList<Resource>());
+        noPets.setHasMedicalStaff(true);
+
+        Shelter outOfState = new Shelter("FL Pet Shelter", tallahassee,
+                200, 10, true, true, new ArrayList<Resource>());
+        outOfState.setHasMedicalStaff(true);
+
+        Shelter bestMatch = new Shelter("Military Magnet Academy Shelter",
+                northCharleston, 300, 45, true, true, new ArrayList<Resource>());
+        bestMatch.setHasMedicalStaff(true);
+
+        shelterList.addShelter(noPets);
+        shelterList.addShelter(outOfState);
+        shelterList.addShelter(bestMatch);
+
+        ArrayList<Skill> skills = new ArrayList<Skill>();
+        skills.add(Skill.TRANSPORTATION);
+        HelpRequest request = createRequest(createVictim("frank"),
+                charlestonLocation, skills, Status.OPEN);
+        request.setRequiresMedicalStaff(true);
+
+        Shelter recommended = system.getRecommendedShelter(request);
+
+        assertSame(bestMatch, recommended);
+        assertNull(system.getRecommendedShelter(null));
+    }
+
+    @Test
+    void testGetRecommendedShelterPrefersSelectedShelterWhenSet() {
+        Shelter selected = new Shelter("Selected Shelter", charlestonLocation,
+                100, 10, true, true, new ArrayList<Resource>());
+        shelterList.addShelter(selected);
+
+        HelpRequest request = createRequest(createVictim("frank"),
+                charlestonLocation, new ArrayList<Skill>(), Status.OPEN);
+        request.setSelectedShelter(selected);
+
+        assertSame(selected, system.getRecommendedShelter(request));
     }
 }
