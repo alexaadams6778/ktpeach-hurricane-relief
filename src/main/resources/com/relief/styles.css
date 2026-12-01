@@ -330,7 +330,26 @@
 .volunteer-standard-status { -fx-font-size: 11px; -fx-text-fill: #17574d; -fx-font-weight: normal; }
 
 /* Admin home uses the existing shared header, cards and navigation styles. */
-.admin-shelter-title { -fx-text-fill: white; -fx-font-size: 15px; -fx-font-weight: bold; }
+.admin-shelter-card {
+    -fx-background-radius: 14;
+    -fx-padding: 14 16;
+}
+.admin-shelter-title { -fx-text-fill: white; -fx-font-size: 16px; -fx-font-weight: bold; }
+.admin-request-card {
+    -fx-background-color: white;
+    -fx-background-radius: 16;
+    -fx-border-color: #d7e1da;
+    -fx-border-radius: 16;
+    -fx-padding: 16;
+}
+.admin-card-divider {
+    -fx-border-color: #d7e1da transparent transparent transparent;
+    -fx-border-width: 1 0 0 0;
+    -fx-padding: 12 0 0 0;
+}
+.admin-card-eyebrow { -fx-text-fill: #687f78; -fx-font-size: 9px; -fx-font-weight: bold; }
+.admin-permission-note { -fx-text-fill: #687f78; -fx-font-size: 10px; -fx-font-weight: normal; }
+.admin-status-feedback { -fx-text-fill: #17574d; -fx-font-size: 12px; -fx-font-weight: bold; }
 
 .request-footer {
     -fx-background-color: white;
