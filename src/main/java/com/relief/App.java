@@ -32,6 +32,12 @@ public class App extends Application {
         stage.show();
     }
 
+    /**
+     * Switches the active scene root to the given FXML screen.
+     *
+     * @param fxml the FXML file name without extension
+     * @throws IOException if the FXML file cannot be loaded
+     */
     public static void setRoot(String fxml) throws IOException {
         scene.setRoot(loadFXML(fxml));
     }
@@ -83,6 +89,11 @@ public class App extends Application {
         setRoot("map");
     }
 
+    /**
+     * Returns the shelter destination selected for the current user's map session.
+     *
+     * @return the selected destination shelter, or null if none or owned by another user
+     */
     public static Shelter getMapDestination() {
         User user = HurricaneReliefSystem.getInstance().getCurrentUser();
         return user != null && user.getUserID().equals(mapOwner) ? mapDestination : null;
@@ -103,6 +114,11 @@ public class App extends Application {
         return fxmlLoader.load();
     }
 
+    /**
+     * Launches the JavaFX application.
+     *
+     * @param args command-line arguments
+     */
     public static void main(String[] args) {
         launch();
     }

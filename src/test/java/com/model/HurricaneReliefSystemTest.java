@@ -351,4 +351,41 @@ public class HurricaneReliefSystemTest {
 
         assertSame(updatedData, system.viewHurricaneData());
     }
+
+    @Test
+    void testViewRequestSelectsExistingRequestForLoggedInUser() {
+        Volunteer volunteer = createVolunteer("rosa");
+        userList.addUser(volunteer);
+        system.login("rosa", "password");
+
+        HelpRequest request = createRequest(createVictim("frank"),
+                charlestonLocation, new ArrayList<Skill>(), Status.OPEN);
+        requestList.addRequest(request);
+
+        assertTrue(system.viewRequest(request));
+        assertSame(request, system.getCurrentRequest());
+    }
+
+    @Test
+    void testViewRequestReturnsFalseWhenLoggedOut() {
+        HelpRequest request = createRequest(createVictim("frank"),
+                charlestonLocation, new ArrayList<Skill>(), Status.OPEN);
+        requestList.addRequest(request);
+
+        assertFalse(system.viewRequest(request));
+        assertNull(system.getCurrentRequest());
+    }
+
+    @Test
+    void testViewRequestReturnsFalseForUnknownRequest() {
+        Volunteer volunteer = createVolunteer("rosa");
+        userList.addUser(volunteer);
+        system.login("rosa", "password");
+
+        HelpRequest unsaved = createRequest(createVictim("frank"),
+                charlestonLocation, new ArrayList<Skill>(), Status.OPEN);
+
+        assertFalse(system.viewRequest(unsaved));
+        assertNull(system.getCurrentRequest());
+    }
 }
