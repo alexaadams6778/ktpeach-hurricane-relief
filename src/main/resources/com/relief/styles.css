@@ -285,6 +285,49 @@
 .volunteer-specialty-caption { -fx-text-fill: #f8c7ab; -fx-font-size: 8px; -fx-font-weight: bold; }
 .volunteer-specialty-title { -fx-text-fill: white; -fx-font-size: 15px; -fx-font-weight: bold; }
 .volunteer-request-count { -fx-font-size: 10px; }
+.volunteer-request-card {
+    -fx-background-color: white;
+    -fx-background-radius: 16;
+    -fx-border-color: #d7e1da;
+    -fx-border-radius: 16;
+    -fx-padding: 14;
+    -fx-alignment: center-left;
+    -fx-content-display: graphic-only;
+    -fx-font-weight: normal;
+}
+.volunteer-request-card:hover { -fx-background-color: #f0f5ef; -fx-border-color: #adc4ba; }
+.volunteer-request-card:focused { -fx-border-color: #17574d; }
+.volunteer-recommended-badge {
+    -fx-background-color: #e8efe5;
+    -fx-background-radius: 20;
+    -fx-padding: 5 11;
+    -fx-text-fill: #17574d;
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+}
+.volunteer-urgency-pill {
+    -fx-background-color: #f0f5ef;
+    -fx-background-radius: 20;
+    -fx-padding: 5 10;
+    -fx-text-fill: #173f39;
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+}
+.volunteer-urgency-high {
+    -fx-background-color: #fbe9de;
+    -fx-text-fill: #87500d;
+}
+.volunteer-card-title { -fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #173f39; }
+.volunteer-card-support { -fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #173f39; }
+.volunteer-card-meta { -fx-font-size: 11px; -fx-text-fill: #687f78; -fx-font-weight: normal; }
+.volunteer-explanation-box {
+    -fx-background-color: #e8efe5;
+    -fx-background-radius: 10;
+    -fx-padding: 10 12;
+}
+.volunteer-explanation-text { -fx-font-size: 11px; -fx-text-fill: #173f39; -fx-font-weight: normal; }
+.volunteer-view-link { -fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #17574d; }
+.volunteer-standard-status { -fx-font-size: 11px; -fx-text-fill: #17574d; -fx-font-weight: normal; }
 
 /* Admin home uses the existing shared header, cards and navigation styles. */
 .admin-shelter-title { -fx-text-fill: white; -fx-font-size: 15px; -fx-font-weight: bold; }

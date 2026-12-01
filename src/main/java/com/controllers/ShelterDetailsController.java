@@ -105,7 +105,7 @@ public class ShelterDetailsController {
     @FXML private void showMap() throws IOException { App.openMap(null, "shelter-details"); }
 
     @FXML private void showShelters() throws IOException { App.setRoot("shelters"); }
-    @FXML private void showHome() throws IOException { App.setRoot("home"); }
+    @FXML private void showHome() throws IOException { App.setRoot(App.getHomePage()); }
 
     private String address(Location location) {
         if (location == null) return "";

@@ -202,6 +202,26 @@ public class HurricaneReliefSystem {
         return false;
     }
 
+    /**
+     * Selects a saved help request as the current request.
+     *
+     * @param selected the help request to select
+     * @return true if a user is logged in and the request exists in the system
+     */
+    public boolean viewRequest(HelpRequest selected) {
+        currentRequest = null;
+        if (currentUser == null || selected == null || selected.getRequestID() == null) {
+            return false;
+        }
+        for (HelpRequest request : requestList.getRequests()) {
+            if (selected.getRequestID().equals(request.getRequestID())) {
+                currentRequest = request;
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** Validates before mutation; a failed checked JSON write restores every changed value. */
     public void updateOwnRequest(java.util.UUID id, String description, Location location,
             int people, int pets, String petInfo, ArrayList<Skill> skills, Urgency urgency,
