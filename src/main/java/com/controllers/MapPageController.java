@@ -50,6 +50,14 @@ public class MapPageController {
                     : result.failedComparisons == 0 ? "Closest suitable shelter by driving distance."
                     : "Closest of " + result.compared + " verified routes; " + result.failedComparisons + " could not be compared.");
         });
+        routeStatusLabel.sceneProperty().addListener((observable, previous, current) -> {
+            if (previous != null && current == null) {
+                closing = true;
+                if (routingTask != null) routingTask.cancel();
+                routeStatusLabel.textProperty().unbind();
+                mapViewController.dispose();
+            }
+        });
         findRoute();
     }
 
@@ -171,10 +179,6 @@ public class MapPageController {
     private void navigate(String page) {
         try {
             App.setRoot(page);
-            closing = true;
-            if (routingTask != null) routingTask.cancel();
-            routeStatusLabel.textProperty().unbind();
-            mapViewController.dispose();
         } catch (IOException e) {
             showError("The requested screen could not be opened.");
         }
