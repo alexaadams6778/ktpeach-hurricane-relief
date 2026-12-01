@@ -3,11 +3,13 @@ package com.relief;
 import javafx.application.Application;
 import com.model.HurricaneReliefSystem;
 import com.model.Shelter;
+import com.model.SystemAdmin;
 import com.model.User;
 import java.util.UUID;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.layout.BorderPane;
 import javafx.stage.Stage;
 
 import java.io.IOException;
@@ -53,7 +55,8 @@ public class App extends Application {
             if (user.getType().equalsIgnoreCase("Volunteer")) {
                 return "volunteer-home";
             }
-            if (user.getType().equalsIgnoreCase("ShelterManager")) {
+            if (user.getType().equalsIgnoreCase("ShelterManager")
+                    || user instanceof SystemAdmin) {
                 return "admin-home";
             }
         }
@@ -111,7 +114,11 @@ public class App extends Application {
 
     private static Parent loadFXML(String fxml) throws IOException {
         FXMLLoader fxmlLoader = new FXMLLoader(App.class.getResource(fxml + ".fxml"));
-        return fxmlLoader.load();
+        Parent root = fxmlLoader.load();
+        if (root instanceof BorderPane) {
+            GlobalNavigation.install(fxml, (BorderPane) root);
+        }
+        return root;
     }
 
     /**
