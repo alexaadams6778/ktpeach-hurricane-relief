@@ -1,4 +1,5 @@
 package com.controllers;
+import static com.controllers.DetailsTextExporter.field;
 import java.io.IOException;
 import com.model.*;
 import com.relief.App;
@@ -43,6 +44,21 @@ public class RequestStatusController {
             if (i < lines.length && i < progress) lines[i].getStyleClass().add("request-line-done");
         }
     }
+    @FXML
+    private void exportRequestDetails() {
+        if (request == null) return;
+        DetailsTextExporter.save(requestReferenceLabel.getScene().getWindow(), "Relief request details", "relief-request.txt",
+                field("Request reference", "#" + RequestDisplayController.id(request)),
+                field("Status", statusLabel.getText()),
+                field("Status update", statusMessageLabel.getText()),
+                field("Group size", groupLabel.getText()),
+                field("Urgency", urgencyLabel.getText()),
+                field("Support requested", supportLabel.getText()),
+                field("Description", descriptionLabel.getText()),
+                field("Pet details", request.getNumberOfPets() > 0 ? request.getPetInfo() : null),
+                field("Location", locationLabel.getText()));
+    }
+
     @FXML private void editRequest() { if (request != null && !request.isTerminal()) navigate("edit-request"); }
     @FXML private void askCancel() { confirmBox.setVisible(true); confirmBox.setManaged(true); }
     @FXML private void keepRequest() { confirmBox.setVisible(false); confirmBox.setManaged(false); }

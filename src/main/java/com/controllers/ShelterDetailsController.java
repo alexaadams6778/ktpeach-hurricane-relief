@@ -1,5 +1,7 @@
 package com.controllers;
 
+import static com.controllers.DetailsTextExporter.field;
+
 import java.io.IOException;
 import java.util.Locale;
 import com.model.HelpRequest;
@@ -16,7 +18,8 @@ import javafx.scene.control.Label;
 public class ShelterDetailsController {
     @FXML private Label openStatusLabel, shelterNameLabel, addressLabel, capacityLabel, groupLabel;
     @FXML private Label petPolicyLabel, medicalStaffLabel, resourcesLabel, feedbackLabel;
-    @FXML private Button profileButton, directionsButton, selectButton;
+    @FXML private Label availabilityNote;
+    @FXML private Button profileButton, directionsButton, selectButton, exportButton;
 
     @FXML
     private void initialize() {
@@ -33,6 +36,7 @@ public class ShelterDetailsController {
         if (shelter == null || user == null) {
             directionsButton.setDisable(true);
             selectButton.setDisable(true);
+            exportButton.setDisable(true);
             showFeedback("Choose a shelter from the list first.");
             return;
         }
@@ -56,6 +60,30 @@ public class ShelterDetailsController {
         resourcesLabel.setText(resources.length() == 0 ? "No resources listed." : resources.toString());
         directionsButton.setDisable(shelter.getLocation() == null || address(shelter.getLocation()).isEmpty());
         updateSelection();
+    }
+
+    @FXML
+    private void exportConfirmation() {
+        HurricaneReliefSystem system = HurricaneReliefSystem.getInstance();
+        Shelter shelter = system.getCurrentShelter();
+        if (shelter == null || system.getCurrentUser() == null) return;
+
+        HelpRequest request = system.getLatestRequestForCurrentUser();
+        Shelter selected = request == null ? null : request.getSelectedShelter();
+        boolean selectedForRequest = selected != null && selected.getShelterID().equals(shelter.getShelterID());
+        DetailsTextExporter.save(exportButton.getScene().getWindow(), "Shelter confirmation", "shelter-confirmation.txt",
+                field("Shelter", shelterNameLabel.getText()),
+                field("Address", addressLabel.getText()),
+                field("Status", openStatusLabel.getText()),
+                field("Selection", selectedForRequest
+                        ? "Selected for request #" + RequestDisplayController.id(request)
+                        : "Shelter has not been selected for your current request."),
+                field("Spaces available", capacityLabel.getText()),
+                field("Group capacity", groupLabel.getText()),
+                field("Pet policy", petPolicyLabel.getText()),
+                field("Medical staff", medicalStaffLabel.getText()),
+                field("Available resources", resourcesLabel.getText()),
+                field("Availability note", availabilityNote.getText()));
     }
 
     private void updateSelection() {
