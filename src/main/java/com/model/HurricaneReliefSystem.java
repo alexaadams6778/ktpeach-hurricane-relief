@@ -867,6 +867,48 @@ public class HurricaneReliefSystem {
     }
 
     /**
+     * Returns the active assignment for the signed-in volunteer, preferring the
+     * currently selected request when it belongs to the volunteer.
+     *
+     * @return the volunteer's active {@link HelpRequest}, or null if none exists
+     */
+    public HelpRequest getActiveAssignmentForCurrentVolunteer() {
+        if (!(currentUser instanceof Volunteer)) {
+            return null;
+        }
+        Volunteer volunteer = (Volunteer) currentUser;
+        if (currentRequest != null && volunteer.getAssignedRequests().contains(currentRequest)) {
+            return currentRequest;
+        }
+        for (HelpRequest assigned : volunteer.getAssignedRequests()) {
+            if (assigned != null && assigned.isActiveAssignment()) {
+                return assigned;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Exports trip details for a volunteer's assigned request to the given file path.
+     *
+     * @param user the volunteer exporting trip details
+     * @param request the assigned help request
+     * @param fileName the destination file path
+     * @throws IOException if writing the trip export file fails
+     */
+    public void exportTripInfo(User user, HelpRequest request, String fileName) throws IOException {
+        if (!(user instanceof Volunteer)) {
+            throw new IllegalArgumentException("Only volunteers can export assignment trip details.");
+        }
+        if (request == null) {
+            throw new IllegalArgumentException("No request is currently selected.");
+        }
+        Volunteer volunteer = (Volunteer) user;
+        Shelter shelter = getRecommendedShelter(request);
+        TripExporter.exportTripInfoChecked(request, volunteer, shelter, fileName);
+    }
+
+    /**
      * Returns the shelter assigned to a shelter manager, resolved against the canonical shelter list.
      * @param manager the shelter manager
      * @return the manager's assigned shelter, or null if none is assigned

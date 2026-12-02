@@ -731,3 +731,18 @@
 
 .home-root .profile-tag-remove { -fx-background-color: transparent; -fx-border-color: transparent; -fx-padding: 0 4; -fx-text-fill: #17574d; -fx-font-size: 11px; -fx-min-height: 24; }
 .home-root .profile-tag-remove:hover { -fx-text-fill: #92442e; }
+
+/* Volunteer assignment screen. */
+.assignment-status-banner { -fx-padding: 15 16; }
+.assignment-status-title { -fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #173f39; }
+.volunteer-export-button {
+    -fx-background-color: white;
+    -fx-background-radius: 12;
+    -fx-border-color: #17574d;
+    -fx-border-radius: 12;
+    -fx-padding: 12 14;
+    -fx-alignment: center-left;
+    -fx-content-display: graphic-only;
+}
+.volunteer-export-button:hover { -fx-background-color: #e8efe5; }
+.volunteer-export-button:focused { -fx-border-color: #17574d; -fx-border-width: 1.5; }
