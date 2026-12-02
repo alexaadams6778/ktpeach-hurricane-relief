@@ -584,4 +584,32 @@ public class HurricaneReliefSystemTest {
         assertTrue(system.volunteer(volunteer, request));
         assertNull(request.getSelectedShelter());
     }
+
+    @Test
+    void testGetActiveAssignmentForCurrentVolunteerReturnsAssignedRequest() {
+        Volunteer volunteer = createVolunteer("rosa");
+        userList.addUser(volunteer);
+        ArrayList<Skill> skills = new ArrayList<Skill>();
+        skills.add(Skill.TRANSPORTATION);
+        HelpRequest request = createRequest(createVictim("frank"),
+                charlestonLocation, skills, Status.OPEN);
+        requestList.addRequest(request);
+
+        system.login("rosa", "password");
+        assertNull(system.getActiveAssignmentForCurrentVolunteer());
+
+        assertTrue(system.volunteer(volunteer, request));
+        assertSame(request, system.getActiveAssignmentForCurrentVolunteer());
+    }
+
+    @Test
+    void testExportTripInfoRejectsNonVolunteerAndMissingRequest() {
+        Victim victim = createVictim("frank");
+        assertThrows(IllegalArgumentException.class,
+                () -> system.exportTripInfo(victim, null, "trip.txt"));
+
+        Volunteer volunteer = createVolunteer("rosa");
+        assertThrows(IllegalArgumentException.class,
+                () -> system.exportTripInfo(volunteer, null, "trip.txt"));
+    }
 }

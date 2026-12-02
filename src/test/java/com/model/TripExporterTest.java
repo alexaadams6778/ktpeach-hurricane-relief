@@ -193,4 +193,28 @@ public class TripExporterTest {
         assertTrue(saved.contains("Name: Frank Carter"));
     }
 
+    @Test
+    void testExportTripInfoCheckedHandlesNullDobAndMissingDirections() throws Exception {
+        victim.setDob(null);
+        when(mapTools.getDrivingDirections(any(Address.class), any(Address.class)))
+                .thenThrow(new IllegalStateException("MAP_API_KEY environment variable has not been set."));
+
+        TripExporter.exportTripInfoChecked(request, volunteer, null, tripFile.toString());
+
+        String saved = Files.readString(tripFile);
+        assertTrue(saved.contains("Age: Unknown\n"));
+        assertTrue(saved.contains("Driving directions unavailable:"));
+        assertTrue(saved.contains("Shelter Name: None selected"));
+    }
+
+    @Test
+    void testExportTripInfoCheckedRejectsMissingArguments() {
+        assertThrows(IllegalArgumentException.class,
+                () -> TripExporter.exportTripInfoChecked(null, volunteer, shelter, tripFile.toString()));
+        assertThrows(IllegalArgumentException.class,
+                () -> TripExporter.exportTripInfoChecked(request, null, shelter, tripFile.toString()));
+        assertThrows(IllegalArgumentException.class,
+                () -> TripExporter.exportTripInfoChecked(request, volunteer, shelter, "  "));
+    }
+
 }

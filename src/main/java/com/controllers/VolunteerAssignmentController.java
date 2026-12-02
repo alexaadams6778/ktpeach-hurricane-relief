@@ -199,10 +199,12 @@ public class VolunteerAssignmentController {
     private void showRequests() {
         if (App.hasView("volunteer-requests")) {
             navigate("volunteer-requests");
-        } else if (activeRequest != null) {
-            populateAssignment(HurricaneReliefSystem.getInstance(),
-                    (Volunteer) HurricaneReliefSystem.getInstance().getCurrentUser(),
-                    activeRequest);
+            return;
+        }
+        HurricaneReliefSystem system = HurricaneReliefSystem.getInstance();
+        User currentUser = system.getCurrentUser();
+        if (activeRequest != null && currentUser instanceof Volunteer) {
+            populateAssignment(system, (Volunteer) currentUser, activeRequest);
             showFeedback("", false);
         }
     }
