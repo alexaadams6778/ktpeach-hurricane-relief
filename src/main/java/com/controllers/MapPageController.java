@@ -21,6 +21,11 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.TextArea;
 
+/**
+ * Controller for the shelter route and map screen ({@code map.fxml}).
+ * Computes the closest suitable or selected shelter route on a background task,
+ * displays turn-by-turn directions, and drives the embedded {@link MapController}.
+ */
 public class MapPageController {
     @FXML private MapController mapViewController;
     @FXML private Label destinationLabel, originLabel, routeStatusLabel, distanceLabel;
@@ -40,7 +45,11 @@ public class MapPageController {
         mapBackButton.setVisible(fromShelterDetails);
         mapBackButton.setManaged(fromShelterDetails);
         mapViewController.setOnError(message -> {
-            if (!closing) { setBusy(false); routeStatusLabel.setText(message); }
+            if (!closing) {
+                setBusy(false);
+                detailsButton.setDisable(true);
+                routeStatusLabel.setText(message);
+            }
         });
         mapViewController.setOnRouteReady(() -> {
             if (closing || result == null) return;
@@ -72,9 +81,9 @@ public class MapPageController {
         destinationLabel.setText("Your shelter route");
         originLabel.setText("From your request or profile location");
         detailsButton.setDisable(true);
-        distanceLabel.setText("");
+        setDistanceText("");
         directionsArea.setText("");
-        mapViewController.showMessage("Your map will appear here when the route is ready.");
+        mapViewController.clearDisplay("Your map will appear here when the route is ready.");
         HurricaneReliefSystem system = HurricaneReliefSystem.getInstance();
         User user = system.getCurrentUser();
         if (user == null) { showError("Please log in to view your shelter route."); return; }
@@ -115,7 +124,7 @@ public class MapPageController {
                 showError("Shelter availability changed. Refresh the route to compare again."); return;
             }
             destinationLabel.setText(result.shelter.getName());
-            distanceLabel.setText(String.format(Locale.US, "%.1f mi driving", result.distanceMeters / 1609.344));
+            setDistanceText(String.format(Locale.US, "%.1f mi driving", result.distanceMeters / 1609.344));
             StringBuilder directions = new StringBuilder();
             for (int i = 0; i < result.directions.length; i++) {
                 directions.append(i + 1).append(". ").append(result.directions[i]).append("\n\n");
@@ -158,13 +167,21 @@ public class MapPageController {
         cancelButton.setManaged(busy);
     }
 
+    private void setDistanceText(String text) {
+        String value = text == null ? "" : text.trim();
+        distanceLabel.setText(value);
+        distanceLabel.setVisible(!value.isEmpty());
+        distanceLabel.setManaged(!value.isEmpty());
+    }
+
     private void showError(String message) {
         routeStatusLabel.textProperty().unbind();
         setBusy(false);
         detailsButton.setDisable(true);
+        setDistanceText("");
         if (result == null && !chosenDestination) destinationLabel.setText("Route unavailable");
         routeStatusLabel.setText(message);
-        mapViewController.showMessage(message);
+        mapViewController.clearDisplay(message);
     }
 
     @FXML private void goBack() { navigate(App.getMapReturnPage()); }

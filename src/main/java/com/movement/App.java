@@ -14,7 +14,7 @@ public class App extends Application {
     @Override
     public void start(Stage stage) throws IOException {
         FXMLLoader loader = new FXMLLoader(
-                App.class.getResource("map_view.fxml")
+                App.class.getResource("/com/relief/map-view.fxml")
         );
 
         Parent root = loader.load();
