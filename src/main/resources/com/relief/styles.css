@@ -598,8 +598,7 @@
     -fx-border-radius: 100;
     -fx-min-width: 34; -fx-pref-width: 34; -fx-max-width: 34;
     -fx-min-height: 34; -fx-pref-height: 34; -fx-max-height: 34;
-    -fx-padding: 0 0 3 0;
-    -fx-font-size: 25px;
+    -fx-padding: 0;
 }
 .map-back-button:hover { -fx-background-color: #fff5ee; }
 .map-route-card {
