@@ -258,6 +258,14 @@ public class HelpRequest {
         }
     }
 
+    public void setNeededSkills(ArrayList<Skill> skills) {
+        this.neededSkills = new ArrayList<>(skills);
+    }
+
+    public void setRequiresCertification(boolean required) {
+        this.requiresCertification = required;
+    }
+
     /**
      * Updates the request description.
      *

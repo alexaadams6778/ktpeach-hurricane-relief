@@ -19,6 +19,7 @@ public class HurricaneReliefSystem {
     private User currentUser;
     private HelpRequest currentRequest;
     private Shelter currentShelter;
+    private Location shelterSearchOverride;
     private HurricaneData hurricaneData;
 
     private HurricaneReliefSystem() {
@@ -158,6 +159,271 @@ public class HurricaneReliefSystem {
     }
 
     /**
+     * Returns this user's last saved request. Requests are appended and saved in
+     * creation order; match UUIDs because login can reload the user objects.
+     */
+    public HelpRequest getLatestRequestForCurrentUser() {
+        if (currentUser == null || currentUser.getUserID() == null) return null;
+        ArrayList<HelpRequest> requests = requestList.getRequests();
+        for (int i = requests.size() - 1; i >= 0; i--) {
+            HelpRequest request = requests.get(i);
+            if (request != null && request.getAuthor() != null
+                    && currentUser.getUserID().equals(request.getAuthor().getUserID())) {
+                return request;
+            }
+        }
+        return null;
+    }
+
+    /** Requests created by the signed-in user, newest saved creation first. */
+    public ArrayList<HelpRequest> getRequestsForCurrentUser() {
+        ArrayList<HelpRequest> owned = new ArrayList<>();
+        if (currentUser == null) return owned;
+        ArrayList<HelpRequest> all = requestList.getRequests();
+        for (int i = all.size() - 1; i >= 0; i--) {
+            HelpRequest request = all.get(i);
+            if (request != null && request.getAuthor() != null
+                    && currentUser.getUserID().equals(request.getAuthor().getUserID())) owned.add(request);
+        }
+        return owned;
+    }
+
+    /** Never trust a selected request from an earlier login. */
+    public HelpRequest getViewedRequestForCurrentUser() {
+        return currentRequest != null && getRequestsForCurrentUser().contains(currentRequest)
+                ? currentRequest : null;
+    }
+
+    public boolean viewOwnRequest(java.util.UUID id) {
+        currentRequest = null;
+        for (HelpRequest request : getRequestsForCurrentUser()) {
+            if (request.getRequestID().equals(id)) { currentRequest = request; return true; }
+        }
+        return false;
+    }
+
+    /**
+     * Selects a saved help request as the current request.
+     *
+     * @param selected the help request to select
+     * @return true if a user is logged in and the request exists in the system
+     */
+    public boolean viewRequest(HelpRequest selected) {
+        currentRequest = null;
+        if (currentUser == null || selected == null || selected.getRequestID() == null) {
+            return false;
+        }
+        for (HelpRequest request : requestList.getRequests()) {
+            if (selected.getRequestID().equals(request.getRequestID())) {
+                currentRequest = request;
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Validates before mutation; a failed checked JSON write restores every changed value. */
+    public void updateOwnRequest(java.util.UUID id, String description, Location location,
+            int people, int pets, String petInfo, ArrayList<Skill> skills, Urgency urgency,
+            boolean medical, boolean certification) throws IOException {
+        HelpRequest request = ownedEditableRequest(id);
+        if (description == null || description.isBlank()) throw new IllegalArgumentException("Describe the support you need.");
+        if (people < 1 || pets < 0) throw new IllegalArgumentException("Include at least one person and zero or more pets.");
+        if (urgency == null || skills == null || skills.contains(null)) throw new IllegalArgumentException("Choose valid support and urgency options.");
+        if (location == null || location.getAddress() == null || location.getAddress().isBlank()
+                || location.getCity() == null || location.getCity().isBlank()
+                || location.getState() == null || !location.getState().matches("[A-Za-z]{2}")
+                || location.getZipCode() == null || !location.getZipCode().matches("[0-9]{5}(-[0-9]{4})?")) {
+            throw new IllegalArgumentException("Enter a street, city, two-letter state and valid ZIP code.");
+        }
+        String oldDescription = request.getDescription(), oldPets = request.getPetInfo();
+        Location oldLocation = request.getLocation();
+        int oldPeople = request.getNumberOfPeople(), oldPetCount = request.getNumberOfPets();
+        ArrayList<Skill> oldSkills = new ArrayList<>(request.getNeededSkills());
+        Urgency oldUrgency = request.getUrgency();
+        boolean oldMedical = request.requiresMedicalStaff(), oldCertification = request.requiresCertification();
+        Shelter oldShelter = request.getSelectedShelter();
+        request.setDescription(description.trim()); request.setLocation(location);
+        request.setNumberOfPeople(people); request.setNumberOfPets(pets);
+        request.setPetInfo(pets == 0 || petInfo == null ? "" : petInfo.trim());
+        request.setNeededSkills(skills); request.setUrgency(urgency);
+        request.setRequiresMedicalStaff(medical); request.setRequiresCertification(certification);
+        if (oldShelter != null && (!oldShelter.isOpen() || oldShelter.getAvailableSpaces() < people
+                || (pets > 0 && !oldShelter.getAllowsPets())
+                || ((medical || skills.contains(Skill.MEDICAL) || skills.contains(Skill.EMT)) && !oldShelter.hasMedicalStaff()))) {
+            request.setSelectedShelter(null);
+        }
+        try {
+            DataWriter.saveRequestsChecked(requestList.getRequests());
+        } catch (IOException e) {
+            request.setDescription(oldDescription); request.setLocation(oldLocation);
+            request.setNumberOfPeople(oldPeople); request.setNumberOfPets(oldPetCount);
+            request.setPetInfo(oldPets); request.setNeededSkills(oldSkills); request.setUrgency(oldUrgency);
+            request.setRequiresMedicalStaff(oldMedical); request.setRequiresCertification(oldCertification);
+            request.setSelectedShelter(oldShelter);
+            throw e;
+        }
+        currentRequest = request;
+    }
+
+    public void cancelOwnRequest(java.util.UUID id) throws IOException {
+        HelpRequest request = ownedEditableRequest(id);
+        Status previous = request.getStatus();
+        User volunteer = request.getAssignedVolunteer();
+        request.setStatus(Status.CANCELLED);
+        request.setAssignedVolunteer(null);
+        try { DataWriter.saveRequestsChecked(requestList.getRequests()); }
+        catch (IOException e) { request.setStatus(previous); request.setAssignedVolunteer(volunteer); throw e; }
+        if (request.getAuthor() instanceof Victim) ((Victim) request.getAuthor()).cancelRequest(request);
+        if (currentUser instanceof Victim && currentUser != request.getAuthor()) ((Victim) currentUser).cancelRequest(request);
+        if (volunteer instanceof Volunteer) ((Volunteer) volunteer).releaseRequest(request);
+        currentRequest = request;
+    }
+
+    private HelpRequest ownedEditableRequest(java.util.UUID id) {
+        for (HelpRequest request : getRequestsForCurrentUser()) {
+            if (request.getRequestID().equals(id)) {
+                if (request.isTerminal()) throw new IllegalArgumentException("Completed and cancelled requests are read-only.");
+                return request;
+            }
+        }
+        throw new IllegalArgumentException("This request is not available for your account.");
+    }
+
+    /** Search location changes stay in this session; they do not edit the profile. */
+    public Location getShelterSearchLocation() {
+        if (currentUser == null) return null;
+        if (shelterSearchOverride != null) return shelterSearchOverride;
+        HelpRequest request = getLatestRequestForCurrentUser();
+        if (request != null && hasSearchLocation(request.getLocation())) return request.getLocation();
+        return hasSearchLocation(currentUser.getLocation()) ? currentUser.getLocation() : null;
+    }
+
+    public void setShelterSearchLocation(Location location) {
+        if (currentUser == null) throw new IllegalArgumentException("Please log in to search for a shelter.");
+        if (!hasSearchLocation(location)) {
+            throw new IllegalArgumentException("Enter a ZIP code or both a city and state.");
+        }
+        shelterSearchOverride = location;
+    }
+
+    private boolean hasSearchLocation(Location location) {
+        return location != null && (!shelterText(location.getZipCode()).isEmpty()
+                || (!shelterText(location.getCity()).isEmpty() && !shelterText(location.getState()).isEmpty()));
+    }
+
+    public int getShelterGroupSize() {
+        HelpRequest request = getLatestRequestForCurrentUser();
+        return request == null ? 1 : Math.max(1, request.getNumberOfPeople());
+    }
+
+    public boolean needsPetFriendlyShelter() {
+        HelpRequest request = getLatestRequestForCurrentUser();
+        return request != null && request.getNumberOfPets() > 0;
+    }
+
+    public boolean needsMedicalShelter() {
+        HelpRequest request = getLatestRequestForCurrentUser();
+        return request != null && (request.requiresMedicalStaff()
+                || request.getNeededSkills().contains(Skill.MEDICAL)
+                || request.getNeededSkills().contains(Skill.EMT));
+    }
+
+    /** Address-based ordering only: same ZIP, same city/state, then same state. */
+    public ArrayList<Shelter> findSheltersForCurrentUser(boolean pets, boolean medical, int capacity) {
+        ArrayList<Shelter> matches = new ArrayList<>();
+        Location location = getShelterSearchLocation();
+        if (location == null) return matches;
+        for (Shelter shelter : shelterList.getShelters(pets, medical, Math.max(1, capacity))) {
+            if (shelterAreaRank(location, shelter.getLocation()) < 3) matches.add(shelter);
+        }
+        matches.sort(java.util.Comparator.comparingInt(s -> shelterAreaRank(location, s.getLocation())));
+        return matches;
+    }
+
+    /** Map routing compares all eligible saved shelters, including across state lines. */
+    public ArrayList<Shelter> getShelterCandidatesForMap() {
+        if (currentUser == null) return new ArrayList<>();
+        return new ArrayList<>(shelterList.getShelters(needsPetFriendlyShelter(),
+                needsMedicalShelter(), getShelterGroupSize()));
+    }
+
+    private int shelterAreaRank(Location origin, Location destination) {
+        if (destination == null) return 3;
+        String zip = shelterText(origin.getZipCode());
+        String city = shelterText(origin.getCity());
+        String state = shelterText(origin.getState());
+        if (!zip.isEmpty() && zip.equalsIgnoreCase(shelterText(destination.getZipCode()))) return 0;
+        if (!state.isEmpty() && state.equalsIgnoreCase(shelterText(destination.getState()))) {
+            if (!city.isEmpty() && city.equalsIgnoreCase(shelterText(destination.getCity()))) return 1;
+            return 2;
+        }
+        return 3;
+    }
+
+    private String shelterText(String value) {
+        return value == null ? "" : value.trim();
+    }
+
+    /** Opens the canonical saved shelter rather than trusting a caller's copy. */
+    public boolean viewShelter(Shelter selected) {
+        currentShelter = null;
+        if (currentUser == null || selected == null) return false;
+        for (Shelter shelter : shelterList.getShelters()) {
+            if (shelter.getShelterID().equals(selected.getShelterID())) {
+                currentShelter = shelter;
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Returns an inline explanation when this shelter cannot be selected. */
+    public String getShelterSelectionProblem() {
+        if (currentUser == null) return "Please log in before selecting a shelter.";
+        if (currentShelter == null || !shelterList.getShelters().contains(currentShelter)) {
+            return "Choose a shelter from the list first.";
+        }
+        HelpRequest request = getLatestRequestForCurrentUser();
+        if (request == null) return "Create a request before selecting a shelter for your group.";
+        if (request.getStatus() == Status.COMPLETE || request.getStatus() == Status.CANCELLED) {
+            return "Create a new active request before selecting a shelter.";
+        }
+        if (!currentShelter.isOpen()) return "This shelter is closed to arrivals.";
+        if (currentShelter.getAvailableSpaces() < getShelterGroupSize()) {
+            return "This shelter does not have enough space for your group.";
+        }
+        if (needsPetFriendlyShelter() && !currentShelter.getAllowsPets()) {
+            return "Your request needs a shelter that allows pets.";
+        }
+        if (needsMedicalShelter() && !currentShelter.hasMedicalStaff()) {
+            return "Your request needs a shelter with medical staff.";
+        }
+        return null;
+    }
+
+    /** Records a preference, not a bed reservation; occupancy is unchanged. */
+    public void selectShelterForLatestRequest() throws IOException {
+        String problem = getShelterSelectionProblem();
+        if (problem != null) throw new IllegalArgumentException(problem);
+        HelpRequest request = getLatestRequestForCurrentUser();
+        Shelter previous = request.getSelectedShelter();
+        request.setSelectedShelter(currentShelter);
+        try {
+            DataWriter.saveRequestsChecked(requestList.getRequests());
+        } catch (IOException e) {
+            request.setSelectedShelter(previous);
+            throw e;
+        }
+        currentRequest = request;
+    }
+
+    private void clearShelterSearch() {
+        currentShelter = null;
+        shelterSearchOverride = null;
+    }
+
+    /**
      * Creates a location from address information.
      * @param address the street address
      * @param city the city
@@ -177,6 +443,7 @@ public class HurricaneReliefSystem {
      * @return the logged-in user, or null if the credentials are invalid
      */
     public User login(String username, String password) {
+        clearShelterSearch();
         User user = userList.getUser(username, password);
         currentUser = user;
         return user;
@@ -184,6 +451,7 @@ public class HurricaneReliefSystem {
 
     /** Logs in using the email field shown on the JavaFX screen. */
     public User loginByEmail(String email, String password) throws IOException {
+        clearShelterSearch();
         currentUser = null;
         currentUser = userList.loginByEmail(email, password);
         return currentUser;
@@ -192,6 +460,7 @@ public class HurricaneReliefSystem {
     /** Creates a resident account, persists it, and starts its session. */
     public User signup(String firstName, String lastName, String email,
                        String password) throws IOException {
+        clearShelterSearch();
         User user = userList.signup(firstName, lastName, email, password);
         currentUser = user;
         return user;
@@ -221,7 +490,22 @@ public class HurricaneReliefSystem {
      * Saves user data and clears the current user session.
      */
     public void logout() {
-        userList.save();
+        try {
+            userList.save();
+        } finally {
+            clearSession();
+        }
+    }
+
+    /**
+     * Ends the current session so another account can sign in.
+     */
+    public void switchAccount() {
+        clearSession();
+    }
+
+    private void clearSession() {
+        clearShelterSearch();
         currentUser = null;
         currentRequest = null;
     }
@@ -325,7 +609,19 @@ public class HurricaneReliefSystem {
      * @return true if the user is a SystemAdmin
      */
     public boolean verifyAdmin(User user) {
-        return user.getType().equalsIgnoreCase("SystemAdmin");
+        return user != null && user.getType() != null
+                && user.getType().equalsIgnoreCase("SystemAdmin");
+    }
+
+    /**
+     * Determines whether a user has shelter manager permissions.
+     * @param user the user to check
+     * @return true if the user is a ShelterManager
+     */
+    public boolean verifyShelterManager(User user) {
+        return user instanceof ShelterManager
+                && user.getType() != null
+                && user.getType().equalsIgnoreCase("ShelterManager");
     }
 
     /**
@@ -506,12 +802,14 @@ public class HurricaneReliefSystem {
     }
 
     /**
-     * Returns open requests a volunteer is qualified to accept.
-     * @param volunteer the volunteer searching for requests
-     * @return the available matching requests
+     * Assigns an eligible open request to a qualified volunteer and persists the update.
+     * @param user the volunteer accepting the request
+     * @param request the help request to accept
+     * @return true if the request was assigned successfully
      */
     public boolean volunteer(User user, HelpRequest request) {
-        if (!(user.getType().equalsIgnoreCase("Volunteer"))) {
+        if (user == null || user.getType() == null
+                || !(user.getType().equalsIgnoreCase("Volunteer"))) {
             return false;
         }
 
@@ -522,6 +820,14 @@ public class HurricaneReliefSystem {
         }
 
         volunteer.acceptRequest(request);
+        if (request.getSelectedShelter() == null
+                && request.getNeededSkills() != null
+                && request.getNeededSkills().contains(Skill.TRANSPORTATION)) {
+            Shelter recommended = getRecommendedShelter(request);
+            if (recommended != null) {
+                request.setSelectedShelter(recommended);
+            }
+        }
         currentRequest = request;
         requestList.save();
         return true;
@@ -561,6 +867,88 @@ public class HurricaneReliefSystem {
     }
 
     /**
+     * Returns the shelter assigned to a shelter manager, resolved against the canonical shelter list.
+     * @param manager the shelter manager
+     * @return the manager's assigned shelter, or null if none is assigned
+     */
+    public Shelter getAssignedShelter(ShelterManager manager) {
+        if (manager == null || manager.getAssignedShelter() == null) {
+            return null;
+        }
+        Shelter assigned = manager.getAssignedShelter();
+        if (assigned.getShelterID() != null) {
+            for (Shelter shelter : shelterList.getShelters()) {
+                if (assigned.getShelterID().equals(shelter.getShelterID())) {
+                    return shelter;
+                }
+            }
+        }
+        return assigned;
+    }
+
+    /**
+     * Returns active incoming help requests (Assigned or In Progress) targeting
+     * the shelter manager's assigned shelter.
+     * @param manager the shelter manager viewing incoming requests
+     * @return the list of matching active incoming requests
+     */
+    public ArrayList<HelpRequest> getIncomingRequestsForManager(ShelterManager manager) {
+        ArrayList<HelpRequest> incoming = new ArrayList<HelpRequest>();
+        Shelter assigned = getAssignedShelter(manager);
+        if (assigned == null || assigned.getShelterID() == null) {
+            return incoming;
+        }
+        for (HelpRequest request : requestList.getRequests()) {
+            if (request != null && request.isActiveAssignment()
+                    && request.getSelectedShelter() != null
+                    && assigned.getShelterID().equals(request.getSelectedShelter().getShelterID())) {
+                incoming.add(request);
+            }
+        }
+        return incoming;
+    }
+
+    /**
+     * Returns the selected shelter for a help request, or the closest matching
+     * open shelter meeting the request's group size, pet policy, and medical needs.
+     *
+     * @param request the help request to match
+     * @return the recommended shelter, or null if no eligible shelter is available
+     */
+    public Shelter getRecommendedShelter(HelpRequest request) {
+        if (request == null) {
+            return null;
+        }
+        if (request.getSelectedShelter() != null) {
+            Shelter selected = request.getSelectedShelter();
+            if (selected.getShelterID() != null) {
+                for (Shelter shelter : shelterList.getShelters()) {
+                    if (selected.getShelterID().equals(shelter.getShelterID())) {
+                        return shelter;
+                    }
+                }
+            }
+            return selected;
+        }
+        boolean needsPets = request.getNumberOfPets() > 0;
+        boolean needsMedical = request.requiresMedicalStaff()
+                || (request.getNeededSkills() != null
+                && (request.getNeededSkills().contains(Skill.MEDICAL)
+                || request.getNeededSkills().contains(Skill.EMT)));
+        int groupSize = Math.max(1, request.getNumberOfPeople());
+        ArrayList<Shelter> candidates = shelterList.getShelters(needsPets, needsMedical, groupSize);
+        if (candidates.isEmpty()) {
+            return null;
+        }
+        Location origin = request.getLocation();
+        if (origin != null) {
+            candidates.sort(java.util.Comparator.comparingInt(
+                    shelter -> shelterAreaRank(origin, shelter.getLocation())));
+        }
+        return candidates.get(0);
+    }
+
+    /**
      * Checks a family and optional pet into a shelter.
      * @param shelter the shelter receiving the family
      * @param memberNames the names of family members checking in
@@ -568,11 +956,11 @@ public class HurricaneReliefSystem {
      * @return true if the family was checked in successfully
      */
     public boolean checkInFamily(Shelter shelter, ArrayList<String> memberNames, String pet) {
-        if(shelter == null) return false;
-        
+        if (shelter == null || memberNames == null) return false;
+
         return shelter.checkInFamily(memberNames, pet);
     }
-    
+
     /**
      * Marks a request complete when the user has manager or administrator permission.
      * @param user the user attempting to complete the request
@@ -580,8 +968,9 @@ public class HurricaneReliefSystem {
      * @return true if the request was completed successfully
      */
     public boolean completeRequest(User user, HelpRequest request) {
-        if (!(user.getType().equalsIgnoreCase("ShelterManager"))
-                && !(user.getType().equalsIgnoreCase("SystemAdmin"))) {
+        if (user == null || user.getType() == null
+                || (!(user.getType().equalsIgnoreCase("ShelterManager"))
+                && !(user.getType().equalsIgnoreCase("SystemAdmin")))) {
             System.out.println(
                     "Only a shelter manager can mark a relief request as complete.");
             return false;
@@ -598,7 +987,9 @@ public class HurricaneReliefSystem {
 
         User assignedVolunteer = request.getAssignedVolunteer();
 
-        if (assignedVolunteer.getType().equalsIgnoreCase("Volunteer")) {
+        if (assignedVolunteer != null
+                && assignedVolunteer.getType() != null
+                && assignedVolunteer.getType().equalsIgnoreCase("Volunteer")) {
             ((Volunteer) assignedVolunteer).releaseRequest(request);
         }
 

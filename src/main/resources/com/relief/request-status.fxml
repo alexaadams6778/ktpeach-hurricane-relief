@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import java.net.URL?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.shape.SVGPath?>
+<BorderPane xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.controllers.RequestStatusController" styleClass="home-root, requests-root">
+    <stylesheets>
+        <URL value="@styles.css"/>
+    </stylesheets>
+    <top>
+        <VBox spacing="18" styleClass="home-header, requests-header">
+            <HBox spacing="10" alignment="CENTER_LEFT">
+                <Button onAction="#goBack" styleClass="requests-back" accessibleText="Back to requests">
+                    <graphic><SVGPath content="M 19 12 L 5 12 M 11 6 L 5 12 L 11 18" styleClass="back-arrow-icon"/></graphic>
+                </Button>
+                <StackPane styleClass="brand-icon">
+                    <SVGPath content="M 2 10 L 12 2 L 22 10 M 5 8 L 5 22 L 10 22 L 10 14 L 14 14 L 14 22 L 19 22 L 19 8" styleClass="icon"/>
+                </StackPane>
+                <VBox spacing="1">
+                    <Label text="KTPeach" styleClass="brand-name"/>
+                    <Label text="HURRICANE RELIEF" styleClass="brand-subtitle"/>
+                </VBox>
+            </HBox>
+            <VBox spacing="6">
+                <Label text="Your relief request" styleClass="requests-title"/>
+                <Label fx:id="requestReferenceLabel" wrapText="true" styleClass="muted"/>
+            </VBox>
+        </VBox>
+    </top>
+    <center>
+        <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="home-scroll">
+            <content>
+                <VBox spacing="17" styleClass="requests-content">
+                    <Label fx:id="feedbackLabel" text="" wrapText="true" styleClass="requests-feedback"/>
+                    <VBox fx:id="detailContent" spacing="18">
+                        <VBox spacing="12" styleClass="requests-white-card">
+                            <VBox spacing="5">
+                                <Label fx:id="statusLabel" wrapText="true" styleClass="section-title"/>
+                                <Label fx:id="statusMessageLabel" wrapText="true" styleClass="muted"/>
+                            </VBox>
+                            <VBox spacing="10" styleClass="request-timeline">
+                                <HBox alignment="CENTER" spacing="0">
+                                    <Label fx:id="stepOne" styleClass="request-step"/>
+                                    <Region fx:id="lineOne" minWidth="0" HBox.hgrow="ALWAYS" styleClass="request-line"/>
+                                    <Label fx:id="stepTwo" styleClass="request-step"/>
+                                    <Region fx:id="lineTwo" minWidth="0" HBox.hgrow="ALWAYS" styleClass="request-line"/>
+                                    <Label fx:id="stepThree" styleClass="request-step"/>
+                                    <Region fx:id="lineThree" minWidth="0" HBox.hgrow="ALWAYS" styleClass="request-line"/>
+                                    <Label fx:id="stepFour" styleClass="request-step"/>
+                                </HBox>
+                                <HBox spacing="0">
+                                    <Label text="Submitted" minWidth="0" maxWidth="Infinity" HBox.hgrow="ALWAYS" styleClass="request-step-caption"/>
+                                    <Label text="Volunteer" minWidth="0" maxWidth="Infinity" HBox.hgrow="ALWAYS" styleClass="request-step-caption"/>
+                                    <Label text="Support" minWidth="0" maxWidth="Infinity" HBox.hgrow="ALWAYS" styleClass="request-step-caption"/>
+                                    <Label text="Complete" minWidth="0" maxWidth="Infinity" HBox.hgrow="ALWAYS" styleClass="request-step-caption"/>
+                                </HBox>
+                            </VBox>
+                        </VBox>
+                        <Label text="Your situation at a glance" styleClass="section-title"/>
+                        <HBox spacing="10">
+                            <VBox spacing="9" minWidth="0" prefWidth="0" maxWidth="Infinity" HBox.hgrow="ALWAYS" styleClass="requests-group-tile">
+                                <Label text="YOUR GROUP" styleClass="requests-eyebrow"/>
+                                <Label fx:id="groupLabel" wrapText="true" styleClass="requests-tile-value"/>
+                            </VBox>
+                            <VBox spacing="9" minWidth="0" prefWidth="0" maxWidth="Infinity" HBox.hgrow="ALWAYS" styleClass="requests-urgency-tile">
+                                <Label text="URGENCY" styleClass="requests-eyebrow"/>
+                                <Label fx:id="urgencyLabel" styleClass="requests-tile-value"/>
+                            </VBox>
+                        </HBox>
+                        <VBox spacing="9" styleClass="requests-white-card">
+                            <Label text="Requested support" styleClass="requests-small-heading"/>
+                            <Label fx:id="supportLabel" wrapText="true" styleClass="requests-body"/>
+                            <Label fx:id="descriptionLabel" wrapText="true" styleClass="muted"/>
+                            <Label fx:id="petLabel" wrapText="true" styleClass="muted"/>
+                        </VBox>
+                        <HBox spacing="10" alignment="TOP_LEFT">
+                            <Label text="⌖" styleClass="requests-location-icon"/>
+                            <VBox spacing="6" minWidth="0" HBox.hgrow="ALWAYS">
+                                <Label fx:id="locationLabel" wrapText="true" maxWidth="Infinity" styleClass="requests-body"/>
+                                <Label text="Shared for request coordination." styleClass="requests-caption"/>
+                            </VBox>
+                        </HBox>
+                        <Button fx:id="editButton" text="Edit request" maxWidth="Infinity" onAction="#editRequest" styleClass="requests-outline-button"/>
+                        <Button fx:id="cancelButton" text="Cancel request" maxWidth="Infinity" onAction="#askCancel" styleClass="requests-text-button"/>
+                        <VBox fx:id="confirmBox" visible="false" managed="false" spacing="10" styleClass="requests-confirm">
+                            <Label text="Cancel this request?" styleClass="requests-small-heading"/>
+                            <Label text="It will stay in your history, but volunteers will no longer see it as active." wrapText="true" styleClass="muted"/>
+                            <HBox spacing="10">
+                                <Button text="Keep request" onAction="#keepRequest" styleClass="requests-outline-button"/>
+                                <Button text="Yes, cancel" onAction="#confirmCancel"/>
+                            </HBox>
+                        </VBox>
+                    </VBox>
+                </VBox>
+            </content>
+        </ScrollPane>
+    </center>
+</BorderPane>

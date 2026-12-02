@@ -34,7 +34,7 @@ public class DataWriter extends DataConstants {
             jsonShelters.add(getShelterJSON(shelters.get(i)));
         }
 
-        try (FileWriter file = new FileWriter(getFileWritingPath(SHELTER_FILE_NAME_JSON, SHELTER_FILE_NAME_JSON))) {
+        try (FileWriter file = new FileWriter(getFileWritingPath(SHELTER_FILE_NAME, SHELTER_FILE_NAME_JSON))) {
 
             file.write(jsonShelters.toJSONString());
             file.flush();
@@ -218,23 +218,37 @@ public class DataWriter extends DataConstants {
      */
 
     public static void saveRequests() {
-            RequestList requestList = RequestList.getInstance();
-            ArrayList<HelpRequest> requests = requestList.getRequests();
-            JSONArray jsonRequests = new JSONArray();
-
-            for (int i = 0; i < requests.size(); i++) {
-                jsonRequests.add(getRequestJSON(requests.get(i)));
-            }
-
-            try (FileWriter file = new FileWriter(getFileWritingPath(REQUEST_FILE_NAME, REQUEST_FILE_NAME_JSON))) {
-
-                file.write(jsonRequests.toJSONString());
-                file.flush();
-
-            } catch(IOException e) {
-                e.printStackTrace();
-            }
+        try {
+            saveRequestsChecked(RequestList.getInstance().getRequests());
+        } catch (IOException e) {
+            e.printStackTrace();
         }
+    }
+
+    /** Propagates failures so shelter selection cannot falsely report success. */
+    public static void saveRequestsChecked(ArrayList<HelpRequest> requests) throws IOException {
+        JSONArray jsonRequests = new JSONArray();
+        try {
+            for (HelpRequest request : requests) jsonRequests.add(getRequestJSON(request));
+        } catch (RuntimeException e) {
+            throw new IOException("A request could not be converted to JSON.", e);
+        }
+        String fileName = getFileWritingPath(REQUEST_FILE_NAME, REQUEST_FILE_NAME_JSON);
+        if (fileName.isEmpty()) throw new IOException("Could not locate requests.json.");
+        Path destination = Paths.get(fileName).toAbsolutePath();
+        Path temporary = Files.createTempFile(destination.getParent(), "requests-", ".tmp");
+        try {
+            Files.writeString(temporary, jsonRequests.toJSONString(), StandardCharsets.UTF_8);
+            try {
+                Files.move(temporary, destination, StandardCopyOption.ATOMIC_MOVE,
+                        StandardCopyOption.REPLACE_EXISTING);
+            } catch (AtomicMoveNotSupportedException e) {
+                Files.move(temporary, destination, StandardCopyOption.REPLACE_EXISTING);
+            }
+        } finally {
+            Files.deleteIfExists(temporary);
+        }
+    }
 
     /**
      * Converts the help request to a JSONObject
@@ -308,7 +322,7 @@ public class DataWriter extends DataConstants {
 		try {
 			if(isJUnitTest()){
 				URI url = DataWriter.class.getResource(JUNIT_PATH_NAME).toURI();
-				return url.getPath();
+				return Paths.get(url).toString();
 			} else {
 				return PATH_NAME;
 			}

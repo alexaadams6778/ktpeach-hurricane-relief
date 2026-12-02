@@ -6,7 +6,9 @@
       "name": "App",
       "request": "launch",
       "mainClass": "com.relief/com.relief.App",
-      "projectName": "hurricane_system"
+      "projectName": "hurricane_system",
+      "cwd": "${workspaceFolder}",
+      "envFile": "${workspaceFolder}/.env"
     },
     {
       "type": "java",

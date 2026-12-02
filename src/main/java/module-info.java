@@ -14,4 +14,5 @@ module com.relief {
     exports com.model;
 
     opens com.controllers to javafx.fxml;
+    opens com.movement to javafx.fxml;
 }
