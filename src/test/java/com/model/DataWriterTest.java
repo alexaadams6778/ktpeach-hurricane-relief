@@ -1,6 +1,7 @@
 package com.model;
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.io.IOException;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.UUID;
@@ -517,5 +518,23 @@ public class DataWriterTest {
         assertEquals(request.getRequestID(), saved.get(0).getRequestID());
         assertEquals(second.getRequestID(), saved.get(1).getRequestID());
         assertFalse(saved.get(1).requiresCertification());
+    }
+
+    @Test
+    void testSaveSheltersCheckedPersistsCheckInCapacityOccupantsAndPets() throws IOException {
+        shelters.add(shelter);
+        ArrayList<String> family = new ArrayList<String>(
+                Arrays.asList("Frank Carter", "Deborah Carter", "Sophie Carter"));
+        assertTrue(shelter.checkInFamily(family, "Buddy (Dog)"));
+
+        DataWriter.saveSheltersChecked(shelters);
+
+        ArrayList<Shelter> loaded = DataLoader.loadShelters();
+        assertEquals(1, loaded.size());
+        Shelter saved = loaded.get(0);
+        assertEquals(5, saved.getCurrentOccupancy());
+        assertEquals(95, saved.getAvailableSpaces());
+        assertEquals(family, saved.getOccupants());
+        assertEquals(Arrays.asList("Buddy (Dog)"), saved.getPets());
     }
 }

@@ -1,12 +1,15 @@
 package com.model;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
+import java.io.IOException;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Date;
 import java.util.UUID;
 
@@ -583,5 +586,159 @@ public class HurricaneReliefSystemTest {
 
         assertTrue(system.volunteer(volunteer, request));
         assertNull(request.getSelectedShelter());
+    }
+
+    private ShelterManager createShelterManager(Shelter shelter) {
+        return new ShelterManager(UUID.randomUUID(), "ShelterManager",
+                "Felix", "Vance", "felix.shelter", "pw", "felix@example.com",
+                "843-555-0144", dob, charlestonLocation,
+                new ArrayList<EmergencyContact>(), new ArrayList<String>(),
+                shelter);
+    }
+
+    @Test
+    void testCompleteRequestAndCheckInCompletesRequestUpdatesShelterAndReleasesVolunteer()
+            throws IOException {
+        Shelter shelter = new Shelter("Military Magnet Academy Shelter",
+                charlestonLocation, 10, 2, true, true, new ArrayList<Resource>());
+        shelterList.addShelter(shelter);
+        ShelterManager manager = createShelterManager(shelter);
+
+        Volunteer volunteer = createVolunteer("rosa");
+        ArrayList<Skill> skills = new ArrayList<Skill>();
+        skills.add(Skill.TRANSPORTATION);
+        HelpRequest request = createRequest(createVictim("frank"),
+                charlestonLocation, skills, Status.OPEN);
+        requestList.addRequest(request);
+        system.volunteer(volunteer, request);
+        system.updateRequestStatus(volunteer, request);
+        request.setSelectedShelter(shelter);
+
+        ArrayList<String> family = new ArrayList<String>(
+                Arrays.asList("Frank Carter", "Deborah Carter", "Sophie Carter"));
+        Shelter checkedShelter = system.completeRequestAndCheckIn(
+                manager, request, shelter, family, "Buddy - Dog");
+
+        assertSame(shelter, checkedShelter);
+        assertEquals(Status.COMPLETE, request.getStatus());
+        assertEquals(5, shelter.getCurrentOccupancy());
+        assertEquals(5, shelter.getAvailableSpaces());
+        assertEquals(family, shelter.getOccupants());
+        assertEquals(Arrays.asList("Buddy - Dog"), shelter.getPets());
+        assertTrue(volunteer.isAvailable());
+        assertTrue(volunteer.getAssignedRequests().isEmpty());
+        mockedDataWriter.verify(() -> DataWriter.saveSheltersChecked(shelterList.getShelters()));
+        mockedDataWriter.verify(() -> DataWriter.saveRequestsChecked(requestList.getRequests()));
+    }
+
+    @Test
+    void testCompleteRequestAndCheckInRejectsNonManagerWithoutMutating() {
+        Shelter shelter = new Shelter("Military Magnet Academy Shelter",
+                charlestonLocation, 10, 2, true, true, new ArrayList<Resource>());
+        shelterList.addShelter(shelter);
+        Volunteer volunteer = createVolunteer("rosa");
+        HelpRequest request = createRequest(createVictim("frank"),
+                charlestonLocation, new ArrayList<Skill>(), Status.OPEN);
+        requestList.addRequest(request);
+        volunteer.acceptRequest(request);
+
+        ArrayList<String> family = new ArrayList<String>(Arrays.asList("Frank Carter"));
+        assertThrows(IllegalArgumentException.class, () ->
+                system.completeRequestAndCheckIn(volunteer, request, shelter, family, null));
+        assertThrows(IllegalArgumentException.class, () ->
+                system.completeRequestAndCheckIn(null, request, shelter, family, null));
+
+        assertEquals(Status.ASSIGNED, request.getStatus());
+        assertEquals(2, shelter.getCurrentOccupancy());
+        assertTrue(shelter.getOccupants().isEmpty());
+    }
+
+    @Test
+    void testCompleteRequestAndCheckInRejectsInsufficientCapacityWithoutMutating() {
+        Shelter shelter = new Shelter("Small Shelter", charlestonLocation,
+                4, 2, true, true, new ArrayList<Resource>());
+        shelterList.addShelter(shelter);
+        ShelterManager manager = createShelterManager(shelter);
+        HelpRequest request = createRequest(createVictim("frank"),
+                charlestonLocation, new ArrayList<Skill>(), Status.IN_PROGRESS);
+        requestList.addRequest(request);
+
+        ArrayList<String> family = new ArrayList<String>(
+                Arrays.asList("Frank Carter", "Deborah Carter", "Sophie Carter"));
+        assertThrows(IllegalArgumentException.class, () ->
+                system.completeRequestAndCheckIn(manager, request, shelter, family, null));
+
+        assertEquals(Status.IN_PROGRESS, request.getStatus());
+        assertEquals(2, shelter.getCurrentOccupancy());
+        assertEquals(2, shelter.getAvailableSpaces());
+    }
+
+    @Test
+    void testCompleteRequestAndCheckInRejectsPetsWhenDisallowedWithoutMutating() {
+        Shelter shelter = new Shelter("No Pets Shelter", charlestonLocation,
+                20, 2, false, true, new ArrayList<Resource>());
+        shelterList.addShelter(shelter);
+        ShelterManager manager = createShelterManager(shelter);
+        HelpRequest request = createRequest(createVictim("frank"),
+                charlestonLocation, new ArrayList<Skill>(), Status.IN_PROGRESS);
+        requestList.addRequest(request);
+
+        ArrayList<String> family = new ArrayList<String>(Arrays.asList("Frank Carter"));
+        assertThrows(IllegalArgumentException.class, () ->
+                system.completeRequestAndCheckIn(manager, request, shelter, family, "Buddy"));
+
+        assertEquals(Status.IN_PROGRESS, request.getStatus());
+        assertEquals(2, shelter.getCurrentOccupancy());
+        assertTrue(shelter.getPets().isEmpty());
+    }
+
+    @Test
+    void testCompleteRequestAndCheckInRejectsClosedShelter() {
+        Shelter shelter = new Shelter("Closed Shelter", charlestonLocation,
+                20, 2, true, false, new ArrayList<Resource>());
+        shelterList.addShelter(shelter);
+        ShelterManager manager = createShelterManager(shelter);
+        HelpRequest request = createRequest(createVictim("frank"),
+                charlestonLocation, new ArrayList<Skill>(), Status.IN_PROGRESS);
+        requestList.addRequest(request);
+
+        ArrayList<String> family = new ArrayList<String>(Arrays.asList("Frank Carter"));
+        assertThrows(IllegalArgumentException.class, () ->
+                system.completeRequestAndCheckIn(manager, request, shelter, family, null));
+
+        assertEquals(Status.IN_PROGRESS, request.getStatus());
+        assertEquals(2, shelter.getCurrentOccupancy());
+    }
+
+    @Test
+    void testCompleteRequestAndCheckInRollsBackWhenSaveFails() {
+        Shelter shelter = new Shelter("Military Magnet Academy Shelter",
+                charlestonLocation, 10, 2, true, true, new ArrayList<Resource>());
+        shelterList.addShelter(shelter);
+        ShelterManager manager = createShelterManager(shelter);
+
+        Volunteer volunteer = createVolunteer("rosa");
+        ArrayList<Skill> skills = new ArrayList<Skill>();
+        skills.add(Skill.TRANSPORTATION);
+        HelpRequest request = createRequest(createVictim("frank"),
+                charlestonLocation, skills, Status.OPEN);
+        requestList.addRequest(request);
+        volunteer.acceptRequest(request);
+        volunteer.updateRequestStatus(request);
+
+        mockedDataWriter.when(() -> DataWriter.saveRequestsChecked(any()))
+                .thenThrow(new IOException("Simulated write failure"));
+
+        ArrayList<String> family = new ArrayList<String>(
+                Arrays.asList("Frank Carter", "Deborah Carter"));
+        assertThrows(IOException.class, () ->
+                system.completeRequestAndCheckIn(manager, request, shelter, family, "Buddy"));
+
+        assertEquals(Status.IN_PROGRESS, request.getStatus());
+        assertEquals(2, shelter.getCurrentOccupancy());
+        assertTrue(shelter.getOccupants().isEmpty());
+        assertTrue(shelter.getPets().isEmpty());
+        assertFalse(volunteer.isAvailable());
+        assertTrue(volunteer.getAssignedRequests().contains(request));
     }
 }
