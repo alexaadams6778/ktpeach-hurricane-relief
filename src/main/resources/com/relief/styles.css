@@ -343,6 +343,54 @@
 .volunteer-detail-success { -fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #17574d; }
 
 /* Admin home uses the existing shared header, cards and navigation styles. */
+.admin-shelter-title { -fx-text-fill: white; -fx-font-size: 15px; -fx-font-weight: bold; }
+
+/* Profile screen. */
+.home-root .profile-avatar { -fx-background-color: white; -fx-background-radius: 32; -fx-border-color: #f8c7ab; -fx-border-width: 2; -fx-border-radius: 32; }
+.home-root .profile-initials { -fx-font-size: 22px; -fx-font-weight: bold; }
+.home-root .profile-name { -fx-font-size: 24px; -fx-font-weight: bold; }
+.home-root .profile-badge { -fx-background-color: #17574d; -fx-background-radius: 12; -fx-text-fill: white; -fx-font-size: 11px; -fx-font-weight: bold; -fx-padding: 4 10; }
+.home-root .profile-back { -fx-background-color: transparent; -fx-padding: 4; -fx-border-color: transparent; }
+.home-root .profile-back:hover { -fx-background-color: #f3dccd; }
+.home-root .profile-card { -fx-background-color: white; -fx-background-radius: 15; -fx-border-color: #d7e1da; -fx-border-radius: 15; -fx-padding: 14; }
+.home-root .profile-edit-link { -fx-background-color: transparent; -fx-border-color: transparent; -fx-padding: 6 0; -fx-text-fill: #17574d; -fx-font-size: 12px; }
+.home-root .profile-edit-link:hover { -fx-underline: true; }
+.home-root .profile-value { -fx-font-size: 12px; -fx-font-weight: bold; }
+.home-root .profile-small { -fx-text-fill: #687f78; -fx-font-size: 11px; }
+.home-root .profile-contact-avatar { -fx-background-color: #e8efe5; -fx-background-radius: 18; }
+.home-root .profile-contact-initials { -fx-font-size: 12px; -fx-font-weight: bold; }
+.home-root .profile-tag { -fx-background-color: #e8efe5; -fx-background-radius: 12; -fx-padding: 5 10; -fx-font-size: 11px; }
+.home-root .profile-add-button {
+    -fx-background-color: transparent;
+    -fx-border-color: #adc4ba;
+    -fx-border-style: segments(4, 4);
+    -fx-border-radius: 10;
+    -fx-min-height: 44;
+    -fx-text-fill: #17574d;
+    -fx-font-size: 12px;
+}
+.home-root .profile-add-button:hover { -fx-background-color: #f0f5ef; }
+.home-root .profile-danger-link { -fx-background-color: transparent; -fx-border-color: transparent; -fx-padding: 8; -fx-text-fill: #92442e; -fx-font-size: 12px; }
+.home-root .profile-danger-link:hover { -fx-underline: true; }
+.home-root .profile-field-label { -fx-font-size: 12px; -fx-font-weight: bold; }
+.home-root .profile-field {
+    -fx-background-color: white;
+    -fx-background-insets: 0;
+    -fx-background-radius: 10;
+    -fx-border-color: #d7e1da;
+    -fx-border-radius: 10;
+    -fx-padding: 12;
+    -fx-min-height: 44;
+    -fx-pref-height: 44;
+    -fx-max-height: 44;
+    -fx-text-fill: #173f39;
+    -fx-prompt-text-fill: #687f78;
+}
+.home-root .profile-field:focused { -fx-border-color: #17574d; -fx-border-width: 2; -fx-padding: 11; }
+.home-root .profile-cancel { -fx-background-color: transparent; -fx-border-color: transparent; -fx-text-fill: #17574d; -fx-font-size: 12px; }
+.home-root .profile-cancel:hover { -fx-underline: true; }
+.home-root .profile-add-small { -fx-background-color: #17574d; -fx-text-fill: white; -fx-background-radius: 10; -fx-min-height: 44; -fx-padding: 0 16; }
+.home-root .profile-add-small:hover { -fx-background-color: #12483f; }
 .admin-shelter-card {
     -fx-background-radius: 14;
     -fx-padding: 14 16;
