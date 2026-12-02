@@ -19,6 +19,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
+import javafx.stage.Window;
 
 /**
  * Controller for the volunteer assignment screen ({@code volunteer-assignment.fxml}).
@@ -130,15 +131,17 @@ public class VolunteerAssignmentController {
         }
 
         FileChooser chooser = new FileChooser();
-        chooser.setTitle("Export trip details");
+        chooser.setTitle("Export Trip Details");
         chooser.getExtensionFilters().add(
                 new FileChooser.ExtensionFilter("Text files", "*.txt"));
         chooser.setInitialFileName(buildExportFileName(activeRequest));
 
-        File selectedFile = chooser.showSaveDialog(exportButton.getScene().getWindow());
+        Window owner = exportButton.getScene() == null ? null : exportButton.getScene().getWindow();
+        File selectedFile = chooser.showSaveDialog(owner);
         if (selectedFile == null) {
             return;
         }
+        File exportFile = ensureTextExtension(selectedFile);
 
         exportButton.setDisable(true);
         showFeedback("Exporting trip details...", false);
@@ -147,7 +150,7 @@ public class VolunteerAssignmentController {
         Task<Void> exportTask = new Task<Void>() {
             @Override
             protected Void call() throws Exception {
-                system.exportTripInfo(currentUser, requestSnapshot, selectedFile.getAbsolutePath());
+                system.exportTripInfo(currentUser, requestSnapshot, exportFile.getAbsolutePath());
                 return null;
             }
         };
@@ -157,7 +160,7 @@ public class VolunteerAssignmentController {
                 return;
             }
             exportButton.setDisable(false);
-            showFeedback("Trip details exported to " + selectedFile.getName() + ".", false);
+            showFeedback("Trip details exported to " + exportFile.getName() + ".", false);
         });
 
         exportTask.setOnFailed(event -> {
@@ -485,6 +488,19 @@ public class VolunteerAssignmentController {
                 .replaceAll("[^a-z0-9]+", "-")
                 .replaceAll("(^-|-$)", "");
         return (slug.isEmpty() ? "assignment" : slug) + "-trip.txt";
+    }
+
+    /**
+     * Ensures the destination export file uses a {@code .txt} extension.
+     *
+     * @param file the chosen destination file
+     * @return the file with {@code .txt} appended when missing
+     */
+    private File ensureTextExtension(File file) {
+        if (file.getName().toLowerCase(Locale.ROOT).endsWith(".txt")) {
+            return file;
+        }
+        return new File(file.getParentFile(), file.getName() + ".txt");
     }
 
     /**

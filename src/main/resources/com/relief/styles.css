@@ -746,3 +746,4 @@
 }
 .volunteer-export-button:hover { -fx-background-color: #e8efe5; }
 .volunteer-export-button:focused { -fx-border-color: #17574d; -fx-border-width: 1.5; }
+.volunteer-export-button:disabled { -fx-opacity: 0.6; }

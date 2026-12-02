@@ -7,15 +7,20 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Date;
 import java.util.UUID;
 
+import com.location.Address;
+import com.location.MapTools;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.mockito.MockedStatic;
 
 public class HurricaneReliefSystemTest {
@@ -614,6 +619,45 @@ public class HurricaneReliefSystemTest {
         Volunteer volunteer = createVolunteer("rosa");
         assertThrows(IllegalArgumentException.class,
                 () -> system.exportTripInfo(volunteer, null, "trip.txt"));
+    }
+
+    @Test
+    void testExportTripInfoWritesFamilyContactsShelterAndDirections(@TempDir Path tempDir)
+            throws Exception {
+        Shelter shelter = new Shelter("Military Magnet Academy Shelter",
+                new Location("2950 Carner Ave", "North Charleston", "SC", "29405"),
+                300, 45, true, true, new ArrayList<Resource>());
+        shelter.setHasMedicalStaff(true);
+        shelterList.addShelter(shelter);
+
+        Victim victim = createVictim("frank");
+        victim.getEmergencyContacts().add(new EmergencyContact("Deborah", "Carter", 42,
+                "deborah@example.com", "843-555-0100", "Wife"));
+        Volunteer volunteer = createVolunteer("rosa");
+        ArrayList<Skill> skills = new ArrayList<Skill>();
+        skills.add(Skill.TRANSPORTATION);
+        HelpRequest request = createRequest(victim, charlestonLocation, skills, Status.OPEN);
+        request.setRequiresMedicalStaff(true);
+        requestList.addRequest(request);
+        system.volunteer(volunteer, request);
+
+        MapTools mapTools = mock(MapTools.class);
+        when(mapTools.getDrivingDirections(any(Address.class), any(Address.class)))
+                .thenReturn(new String[] {"Head north on Broad St"},
+                        new String[] {"Turn onto Carner Ave"});
+        Path outputFile = tempDir.resolve("carter-trip.txt");
+
+        try (MockedStatic<MapTools> mockedMapTools = mockStatic(MapTools.class)) {
+            mockedMapTools.when(MapTools::getInstance).thenReturn(mapTools);
+            system.exportTripInfo(volunteer, request, outputFile.toString());
+        }
+
+        String saved = Files.readString(outputFile);
+        assertTrue(saved.contains("Name: Frank Carter"));
+        assertTrue(saved.contains("Name: Deborah Carter"));
+        assertTrue(saved.contains("Shelter Name: Military Magnet Academy Shelter"));
+        assertTrue(saved.contains("1. Head north on Broad St"));
+        assertTrue(saved.contains("1. Turn onto Carner Ave"));
     }
 
     @Test
