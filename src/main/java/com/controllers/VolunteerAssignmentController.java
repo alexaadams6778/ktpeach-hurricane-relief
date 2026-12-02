@@ -111,6 +111,7 @@ public class VolunteerAssignmentController {
             updateStatusSection(activeRequest);
             showFeedback("This assignment is already in progress.", false);
         } else {
+            updateStatusSection(activeRequest);
             showFeedback("Could not update assignment status.", true);
         }
     }
