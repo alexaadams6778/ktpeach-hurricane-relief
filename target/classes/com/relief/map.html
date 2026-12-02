@@ -7,71 +7,192 @@
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
           integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
     <style>
-        html, body, #map { margin: 0; width: 100%; height: 100%; background: #e8efe5; }
+        html, body, #map {
+            margin: 0;
+            width: 100%;
+            height: 100%;
+            background: #e8efe5;
+            overflow: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+        }
         body { font-family: Arial, sans-serif; }
-        #notice { display: none; position: absolute; bottom: 28px; left: 12px; right: 12px;
-                  z-index: 1000; padding: 10px 12px; border-radius: 8px; background: #fbe9de;
-                  color: #173f39; font-size: 12px; }
+        #notice {
+            display: none;
+            position: absolute;
+            bottom: 28px;
+            left: 12px;
+            right: 12px;
+            z-index: 1000;
+            padding: 10px 12px;
+            border-radius: 8px;
+            background: #fbe9de;
+            color: #173f39;
+            font-size: 12px;
+            border: 1px solid #e2c5b3;
+        }
         .leaflet-popup-content { color: #173f39; line-height: 1.5; }
     </style>
 </head>
 <body>
 <div id="map" role="img" aria-label="Map showing your starting location, shelter and driving route"></div>
 <div id="notice" role="status"></div>
+<script>window.L_DISABLE_3D = true;</script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
         integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script>
 (function () {
     "use strict";
     window.mapReady = false;
-    function notice(message) {
-        var box = document.getElementById("notice");
-        box.textContent = message;
-        box.style.display = "block";
+    var noticeBox = document.getElementById("notice");
+    function showNotice(message) {
+        noticeBox.textContent = message;
+        noticeBox.style.display = "block";
+    }
+    function clearNotice() {
+        noticeBox.textContent = "";
+        noticeBox.style.display = "none";
     }
     if (typeof L === "undefined") {
-        notice("The map library did not load. Check your internet connection and retry.");
+        showNotice("The map library did not load. Check your internet connection and retry.");
         return;
     }
-    var map = L.map("map").setView([37.8, -96], 4);
+
+    // Disable CSS zoom/fade animations because JavaFX WebView clips/offsets scaled tile layers.
+    var map = L.map("map", {
+        zoomAnimation: false,
+        fadeAnimation: false,
+        markerZoomAnimation: false,
+        preferCanvas: true
+    });
     var markers = L.layerGroup().addTo(map);
     var routeLine = null;
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    var activeBounds = null;
+    var activeFitOptions = { padding: [24, 24], maxZoom: 15, animate: false };
+    var userMovedMap = false;
+    var resizeTimer = null;
+
+    var tiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
         maxZoom: 19,
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>'
-    }).on("tileerror", function () {
-        notice("Some map tiles could not load. Check your internet connection.");
-    }).addTo(map);
-    window.showLocations = function (locations) {
+    });
+    tiles.on("tileload", function () {
+        clearNotice();
+    });
+    tiles.on("tileerror", function () {
+        showNotice("Some map tiles could not load. Check your internet connection.");
+    });
+    tiles.addTo(map);
+
+    map.on("dragstart zoomstart", function (event) {
+        if (event && event.hard !== true && map._loaded) {
+            userMovedMap = true;
+        }
+    });
+
+    function addMarkers(locations) {
         markers.clearLayers();
-        if (routeLine) { map.removeLayer(routeLine); routeLine = null; }
         var bounds = [];
         for (var i = 0; i < locations.length; i++) {
             var item = locations[i];
             var point = [item.latitude, item.longitude];
             var popup = document.createElement("div");
             var title = document.createElement("strong");
-            title.textContent = i === 0 ? "Starting location" : "Shelter";
+            title.textContent = i === 0 ? "Starting location" : (locations.length === 2 ? "Shelter" : "Location " + (i + 1));
             popup.appendChild(title);
             popup.appendChild(document.createElement("br"));
             var address = document.createElement("span");
             address.textContent = item.address; // Addresses are text, never HTML.
             popup.appendChild(address);
-            L.circleMarker(point, { radius: 8, color: "#17574d", weight: 3,
-                fillColor: i === 0 ? "#17574d" : "#f8c7ab", fillOpacity: 1 })
-                .bindPopup(popup).addTo(markers);
+            L.circleMarker(point, {
+                radius: 8,
+                color: "#17574d",
+                weight: 3,
+                fillColor: i === 0 ? "#17574d" : "#f8c7ab",
+                fillOpacity: 1
+            }).bindPopup(popup).addTo(markers);
             bounds.push(point);
         }
-        map.invalidateSize();
-        if (bounds.length) map.fitBounds(bounds, { padding: [24, 24], maxZoom: 15 });
+        return bounds;
+    }
+
+    function applyBounds(bounds, options) {
+        activeBounds = bounds;
+        activeFitOptions = options;
+        userMovedMap = false;
+        map.invalidateSize({ animate: false });
+        if (bounds && bounds.isValid && bounds.isValid()) {
+            map.fitBounds(bounds, options);
+        } else if (Array.isArray(bounds) && bounds.length) {
+            map.fitBounds(bounds, options);
+        }
+    }
+
+    window.clearMap = function () {
+        clearNotice();
+        markers.clearLayers();
+        if (routeLine) {
+            map.removeLayer(routeLine);
+            routeLine = null;
+        }
+        activeBounds = null;
+        userMovedMap = false;
     };
+
+    window.showLocations = function (locations) {
+        clearNotice();
+        if (routeLine) {
+            map.removeLayer(routeLine);
+            routeLine = null;
+        }
+        var bounds = addMarkers(locations);
+        applyBounds(bounds, { padding: [24, 24], maxZoom: 15, animate: false });
+    };
+
     window.showRoute = function (points) {
-        if (routeLine) map.removeLayer(routeLine);
+        clearNotice();
+        if (routeLine) {
+            map.removeLayer(routeLine);
+        }
         routeLine = L.polyline(points, { color: "#17574d", weight: 5, opacity: 0.9 }).addTo(map);
-        map.invalidateSize();
-        map.fitBounds(routeLine.getBounds(), { padding: [28, 28], maxZoom: 16 });
+        applyBounds(routeLine.getBounds(), { padding: [28, 28], maxZoom: 16, animate: false });
     };
-    window.addEventListener("resize", function () { map.invalidateSize(); });
+
+    window.showLocationsAndRoute = function (locations, points) {
+        clearNotice();
+        if (routeLine) {
+            map.removeLayer(routeLine);
+            routeLine = null;
+        }
+        var markerBounds = addMarkers(locations);
+        var bounds = L.latLngBounds(markerBounds);
+        if (points && points.length) {
+            routeLine = L.polyline(points, { color: "#17574d", weight: 5, opacity: 0.9 }).addTo(map);
+            bounds.extend(routeLine.getBounds());
+        }
+        applyBounds(bounds, { padding: [28, 28], maxZoom: 16, animate: false });
+    };
+
+    window.refreshMapSize = function () {
+        if (resizeTimer) {
+            clearTimeout(resizeTimer);
+        }
+        resizeTimer = setTimeout(function () {
+            map.invalidateSize({ animate: false });
+            if (activeBounds && !userMovedMap) {
+                if (activeBounds.isValid && activeBounds.isValid()) {
+                    map.fitBounds(activeBounds, activeFitOptions);
+                } else if (Array.isArray(activeBounds) && activeBounds.length) {
+                    map.fitBounds(activeBounds, activeFitOptions);
+                }
+            }
+        }, 50);
+    };
+
+    window.addEventListener("resize", window.refreshMapSize);
+    if (typeof ResizeObserver !== "undefined") {
+        new ResizeObserver(window.refreshMapSize).observe(document.getElementById("map"));
+    }
     window.mapReady = true;
 }());
 </script>

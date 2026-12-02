@@ -304,11 +304,17 @@ public class MapController {
     }
 
     private void showLocationsAndRouteOnMap() {
-        StringBuilder javascript = new StringBuilder("window.showLocationsAndRoute(");
+        StringBuilder javascript = new StringBuilder();
+        javascript.append("if (typeof window.showLocationsAndRoute === 'function') { window.showLocationsAndRoute(");
         appendLocationsJson(javascript);
         javascript.append(',');
         appendRouteJson(javascript);
-        webView.getEngine().executeScript(javascript.append(");").toString());
+        javascript.append("); } else { window.showLocations(");
+        appendLocationsJson(javascript);
+        javascript.append("); window.showRoute(");
+        appendRouteJson(javascript);
+        javascript.append("); }");
+        webView.getEngine().executeScript(javascript.toString());
     }
 
     private void appendLocationsJson(StringBuilder javascript) {
