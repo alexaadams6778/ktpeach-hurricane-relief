@@ -4,11 +4,11 @@
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.web.WebView?>
 <StackPane xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
-           fx:controller="com.movement.MapController" minWidth="0" minHeight="0">
+           fx:controller="com.movement.MapController" minWidth="0" minHeight="200">
     <stylesheets><URL value="@styles.css"/></stylesheets>
     <WebView fx:id="webView"
-         minWidth="0" minHeight="0"
-         prefWidth="600" prefHeight="360"/>
+         minWidth="0" minHeight="200"
+         prefWidth="320" prefHeight="250"/>
     <Label fx:id="mapErrorLabel" text="Your map will appear here when the route is ready."
            alignment="CENTER" textAlignment="CENTER" wrapText="true" maxWidth="Infinity" maxHeight="Infinity"
            styleClass="map-canvas-message"/>

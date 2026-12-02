@@ -2,9 +2,6 @@ package com.location;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import java.util.ArrayList;
-import java.util.Locale;
-import java.util.concurrent.ConcurrentHashMap;
 import java.io.IOException;
 import java.net.URI;
 import java.net.URLEncoder;
@@ -13,6 +10,15 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 /**
  * Provides geocoding, driving-distance, route, and direction tools
@@ -23,18 +29,26 @@ public class MapTools {
     private static final String GEOCODING_URL =
         "https://api.heigit.org/pelias/v1/search";
 
-    private static final String DIRECTIONS_URL =
-        "https://api.heigit.org/openrouteservice/v2/directions/driving-car";
-
     private static final String ROUTE_GEOJSON_URL =
         "https://api.heigit.org/openrouteservice/v2/directions/driving-car/geojson";
+
+    private static final String MATRIX_URL =
+        "https://api.heigit.org/openrouteservice/v2/matrix/driving-car";
+
     private static MapTools mapTools;
-    private final String apiKey = System.getenv("MAP_API_KEY");
+    private final String apiKey;
     private final HttpClient httpClient;
     private final ObjectMapper objectMapper;
     private final ConcurrentHashMap<String, Coordinates> coordinateCache = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<String, RouteDetails> routeCache = new ConcurrentHashMap<>();
+    private final ExecutorService geocodeExecutor = Executors.newFixedThreadPool(4, runnable -> {
+        Thread thread = new Thread(runnable, "ktpeach-geocode");
+        thread.setDaemon(true);
+        return thread;
+    });
 
     private MapTools() {
+        apiKey = cleanApiKey(System.getenv("MAP_API_KEY"));
         httpClient = HttpClient.newBuilder()
                 .version(HttpClient.Version.HTTP_1_1)
                 .connectTimeout(Duration.ofSeconds(10))
@@ -49,18 +63,29 @@ public class MapTools {
      * @return the MapTools instance
      */
     public static MapTools getInstance() {
-        if(mapTools == null){
+        if (mapTools == null) {
             mapTools = new MapTools();
         }
         return mapTools;
+    }
+
+    private static String cleanApiKey(String rawKey) {
+        if (rawKey == null) return null;
+        String trimmed = rawKey.trim();
+        if (trimmed.length() >= 2
+                && ((trimmed.startsWith("\"") && trimmed.endsWith("\""))
+                || (trimmed.startsWith("'") && trimmed.endsWith("'")))) {
+            return trimmed.substring(1, trimmed.length() - 1).trim();
+        }
+        return trimmed;
     }
 
     /**
      * Converts a street address into latitude and longitude.
      * @param address Street address
      * @return Coordinates in latitude and longitude
-     * @throws IOException
-     * @throws InterruptedException
+     * @throws IOException if the geocoding request fails
+     * @throws InterruptedException if the request is interrupted
      */
     public Coordinates getCoordinates(Address address)
             throws IOException, InterruptedException {
@@ -120,69 +145,149 @@ public class MapTools {
      * @param startingAddress The address we are driving from
      * @param shelters The list of shelters we are choosing from
      * @return The address of the closest shelter
-     * @throws IOException
-     * @throws InterruptedException
+     * @throws IOException if routing fails
+     * @throws InterruptedException if the request is interrupted
      */
     public Address findClosestAddress(Address startingAddress, Address[] shelters)
             throws IOException, InterruptedException {
-
-        Coordinates startingCoordinates = getCoordinates(startingAddress);
-
+        if (shelters == null || shelters.length == 0) return null;
+        double[] distances = getDrivingDistances(startingAddress, List.of(shelters));
         Address closestShelter = null;
         double shortestDistance = Double.MAX_VALUE;
-
-        for (Address shelter : shelters) {
-            Coordinates shelterCoordinates = getCoordinates(shelter);
-
-            double drivingDistance = readDrivingDistance(getRoute(
-                    startingCoordinates, shelterCoordinates));
-
-            if (drivingDistance < shortestDistance) {
-                shortestDistance = drivingDistance;
-                closestShelter = shelter;
+        for (int i = 0; i < shelters.length; i++) {
+            double distance = distances[i];
+            if (Double.isFinite(distance) && distance >= 0 && distance < shortestDistance) {
+                shortestDistance = distance;
+                closestShelter = shelters[i];
             }
         }
-
         return closestShelter;
     }
 
     /**
-     * Collects the driving directions to the shelter
+     * Computes driving distances in meters from one origin address to multiple destinations
+     * using parallel geocoding and a single routing matrix request.
+     *
+     * @param origin the starting address
+     * @param destinations the candidate destination addresses
+     * @return array of distances in meters aligned with {@code destinations}, with {@code Double.NaN}
+     *         for destinations that could not be geocoded or routed
+     * @throws IOException if the origin or matrix request fails
+     * @throws InterruptedException if the lookup is interrupted
+     */
+    public double[] getDrivingDistances(Address origin, List<Address> destinations)
+            throws IOException, InterruptedException {
+        checkForApiKey();
+        if (destinations == null || destinations.isEmpty()) {
+            return new double[0];
+        }
+        Coordinates start = getCoordinates(origin);
+        double[] distances = new double[destinations.size()];
+        for (int i = 0; i < distances.length; i++) {
+            distances[i] = Double.NaN;
+        }
+
+        List<Future<Coordinates>> futures = new ArrayList<>(destinations.size());
+        for (Address destination : destinations) {
+            Callable<Coordinates> task = () -> {
+                if (destination == null || destination.toString().isBlank()) return null;
+                return getCoordinates(destination);
+            };
+            futures.add(geocodeExecutor.submit(task));
+        }
+
+        Coordinates[] destCoords = new Coordinates[destinations.size()];
+        List<Integer> validIndices = new ArrayList<>();
+        for (int i = 0; i < futures.size(); i++) {
+            try {
+                Coordinates coords = futures.get(i).get();
+                if (coords != null) {
+                    destCoords[i] = coords;
+                    validIndices.add(i);
+                }
+            } catch (ExecutionException e) {
+                Throwable cause = e.getCause();
+                if (cause instanceof InterruptedException) {
+                    Thread.currentThread().interrupt();
+                    throw (InterruptedException) cause;
+                }
+                if (cause instanceof IOException && cause.getMessage() != null
+                        && cause.getMessage().contains("HTTP 429")) {
+                    throw (IOException) cause;
+                }
+                if (cause instanceof IllegalStateException) {
+                    throw (IllegalStateException) cause;
+                }
+            }
+        }
+
+        if (validIndices.isEmpty()) {
+            return distances;
+        }
+
+        StringBuilder locationsJson = new StringBuilder("[");
+        locationsJson.append('[').append(start.getLongitude()).append(',').append(start.getLatitude()).append(']');
+        StringBuilder destIndicesJson = new StringBuilder("[");
+        for (int i = 0; i < validIndices.size(); i++) {
+            Coordinates c = destCoords[validIndices.get(i)];
+            locationsJson.append(",[").append(c.getLongitude()).append(',').append(c.getLatitude()).append(']');
+            if (i > 0) destIndicesJson.append(',');
+            destIndicesJson.append(i + 1);
+        }
+        locationsJson.append(']');
+        destIndicesJson.append(']');
+
+        String requestBody = "{ \"locations\": " + locationsJson
+                + ", \"sources\": [0], \"destinations\": " + destIndicesJson
+                + ", \"metrics\": [\"distance\"] }";
+
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(MATRIX_URL))
+                .header("Authorization", apiKey)
+                .header("Content-Type", "application/json")
+                .timeout(Duration.ofSeconds(15))
+                .POST(HttpRequest.BodyPublishers.ofString(requestBody))
+                .build();
+
+        HttpResponse<String> response = httpClient.send(
+                request,
+                HttpResponse.BodyHandlers.ofString()
+        );
+
+        if (response.statusCode() != 200) {
+            throw new IOException("Could not compare shelter distances (HTTP " + response.statusCode() + ").");
+        }
+
+        JsonNode row = objectMapper.readTree(response.body()).path("distances").path(0);
+        if (!row.isArray()) {
+            throw new IOException("The routing service did not return a distance matrix.");
+        }
+        for (int i = 0; i < validIndices.size() && i < row.size(); i++) {
+            JsonNode value = row.get(i);
+            if (value != null && value.isNumber() && Double.isFinite(value.asDouble()) && value.asDouble() >= 0) {
+                distances[validIndices.get(i)] = value.asDouble();
+            }
+        }
+        return distances;
+    }
+
+    /**
+     * Collects the driving directions to the shelter.
      * @param startingAddress The address the route starts at
      * @param endingAddress The address the route ends at
      * @return A string array where each item represents a direction on the route
-     * @throws IOException
-     * @throws InterruptedException
+     * @throws IOException if directions cannot be retrieved
+     * @throws InterruptedException if the request is interrupted
      */
     public String[] getDrivingDirections(
             Address startingAddress,
             Address endingAddress
     ) throws IOException, InterruptedException {
-
         Coordinates start = getCoordinates(startingAddress);
         Coordinates end = getCoordinates(endingAddress);
-
-        JsonNode route = getRoute(start, end);
-        JsonNode steps = route.path("segments").path(0).path("steps");
-
-        String[] directions = new String[steps.size()];
-
-        for (int i = 0; i < steps.size(); i++) {
-            directions[i] = steps.get(i)
-                    .path("instruction")
-                    .asText();
-        }
-
-        return directions;
+        return getRouteDetails(start, end).directions.clone();
     }
 
-    /**
-     * Finds the best version of a coordinate. Based on the address we might not 
-     * be able to find the exact house, but maybe the city
-     * @param featuresThe information about the street address
-     * @return The node representation of the closest address
-     * @throws IOException
-     */
     private JsonNode findBestResult(JsonNode features) throws IOException {
         if (!features.isArray() || features.isEmpty()) {
             throw new IOException("No location was found.");
@@ -199,12 +304,6 @@ public class MapTools {
         return features.get(0);
     }
 
-    /**
-     * Covert a node into a coordinate object
-     * @param result The node representing the location
-     * @return The coordinates of the node in latitude and longitude
-     * @throws IOException
-     */
     private Coordinates readCoordinates(JsonNode result) throws IOException {
         JsonNode coordinates = result.path("geometry").path("coordinates");
 
@@ -223,81 +322,34 @@ public class MapTools {
     }
 
     /**
-     * Calculates the driving time in seconds between two coordinates
-     * @param start Starting location
-     * @param end Ending location
+     * Calculates the driving time in seconds between two addresses.
+     * @param startingAddress Starting location
+     * @param endingAddress Ending location
      * @return The number of seconds
-     * @throws IOException
-     * @throws InterruptedException
+     * @throws IOException if routing fails
+     * @throws InterruptedException if the request is interrupted
      */
     public double getDrivingTime(Address startingAddress, Address endingAddress)
             throws IOException, InterruptedException {
         Coordinates start = getCoordinates(startingAddress);
         Coordinates end = getCoordinates(endingAddress);
-        JsonNode route = getRoute(start, end);
-
-        return route.path("summary").path("duration").asDouble();
-    }
-
-    /**
-     * Calculates the route information from one location to the next
-     * @param start Starting location
-     * @param end Ending location
-     * @return A json node representing the route.
-     * @throws IOException
-     * @throws InterruptedException
-     */
-    private JsonNode getRoute(Coordinates start, Coordinates end)
-            throws IOException, InterruptedException {
-
-        String requestBody =
-                "{ \"coordinates\": [[" +
-                        start.getLongitude() + "," + start.getLatitude() +
-                        "],[" +
-                        end.getLongitude() + "," + end.getLatitude() +
-                        "]], \"instructions\": true, \"language\": \"en\" }";
-
-        HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(DIRECTIONS_URL))
-                .header("Authorization", apiKey)
-                .header("Content-Type", "application/json")
-                .timeout(Duration.ofSeconds(15))
-                .POST(HttpRequest.BodyPublishers.ofString(requestBody))
-                .build();
-
-        HttpResponse<String> response = httpClient.send(
-                request,
-                HttpResponse.BodyHandlers.ofString()
-        );
-
-        if (response.statusCode() != 200) {
-            throw new IOException("Could not get driving directions (HTTP " + response.statusCode() + ").");
-        }
-
-        return objectMapper
-                .readTree(response.body())
-                .path("routes")
-                .path(0);
+        return getRouteDetails(start, end).durationSeconds;
     }
 
     /**
      * Determines the route from one address to another and returns it to show on a map.
-     * @param startingAddress   The address the route begins at
+     * @param startingAddress The address the route begins at
      * @param endingAddress The address the route ends on
-     * @return The Driving route to be plotted on a map
-     * @throws IOException
-     * @throws InterruptedException
+     * @return The DrivingRoute to be plotted on a map
+     * @throws IOException if routing fails
+     * @throws InterruptedException if the request is interrupted
      */
-    public DrivingRoute getDrivingRoute(Address startingAddress, Address endingAddress) 
-        throws IOException, InterruptedException {
+    public DrivingRoute getDrivingRoute(Address startingAddress, Address endingAddress)
+            throws IOException, InterruptedException {
 
         Coordinates startCoordinates = getCoordinates(startingAddress);
         Coordinates endCoordinates = getCoordinates(endingAddress);
-
-        ArrayList<Coordinates> routePoints = getRoutePoints(
-                startCoordinates,
-                endCoordinates
-        );
+        RouteDetails details = getRouteDetails(startCoordinates, endCoordinates);
 
         MapLocation startingLocation = new MapLocation(
                 startingAddress,
@@ -312,27 +364,40 @@ public class MapTools {
         return new DrivingRoute(
                 startingLocation,
                 endingLocation,
-                routePoints
+                new ArrayList<>(details.routePoints)
         );
     }
 
     /**
-     * Determines all the points to show on the route to be plotted on a map
-     * @param start The address to begin on as a coordinate
-     * @param end The address to end at as a coordinate
-     * @return A list of all points to be put on the route
-     * @throws IOException
-     * @throws InterruptedException
+     * Calculates the driving distance between two addresses in meters.
+     *
+     * @param start the route starting address
+     * @param end the route ending address
+     * @return the driving distance in meters
+     * @throws IOException if the routing service cannot return a valid distance
+     * @throws InterruptedException if the route request is interrupted
      */
-    private ArrayList<Coordinates> getRoutePoints(Coordinates start,Coordinates end
-    ) throws IOException, InterruptedException {
+    public double getDrivingDistance(Address start, Address end)
+            throws IOException, InterruptedException {
+        Coordinates startCoords = getCoordinates(start);
+        Coordinates endCoords = getCoordinates(end);
+        return getRouteDetails(startCoords, endCoords).distanceMeters;
+    }
+
+    private RouteDetails getRouteDetails(Coordinates start, Coordinates end)
+            throws IOException, InterruptedException {
+        checkForApiKey();
+        String cacheKey = start.getLongitude() + "," + start.getLatitude()
+                + "->" + end.getLongitude() + "," + end.getLatitude();
+        RouteDetails cached = routeCache.get(cacheKey);
+        if (cached != null) return cached;
 
         String requestBody =
                 "{ \"coordinates\": [[" +
                         start.getLongitude() + "," + start.getLatitude() +
                         "],[" +
                         end.getLongitude() + "," + end.getLatitude() +
-                        "]]}";
+                        "]], \"instructions\": true, \"language\": \"en\" }";
 
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create(ROUTE_GEOJSON_URL))
@@ -351,31 +416,42 @@ public class MapTools {
             throw new IOException("Could not get the driving route (HTTP " + response.statusCode() + ").");
         }
 
-        JsonNode points = objectMapper
+        JsonNode feature = objectMapper
                 .readTree(response.body())
                 .path("features")
-                .path(0)
-                .path("geometry")
-                .path("coordinates");
+                .path(0);
 
+        JsonNode summary = feature.path("properties").path("summary");
+        JsonNode distanceNode = summary.path("distance");
+        if (!distanceNode.isNumber() || !Double.isFinite(distanceNode.asDouble())
+                || distanceNode.asDouble() < 0) {
+            throw new IOException("The routing service did not return a valid driving distance.");
+        }
+        double distanceMeters = distanceNode.asDouble();
+        double durationSeconds = summary.path("duration").asDouble();
+
+        JsonNode steps = feature.path("properties").path("segments").path(0).path("steps");
+        String[] directions = new String[steps.size()];
+        for (int i = 0; i < steps.size(); i++) {
+            directions[i] = steps.get(i).path("instruction").asText();
+        }
+
+        JsonNode points = feature.path("geometry").path("coordinates");
         if (!points.isArray() || points.size() < 2) {
             throw new IOException("The routing service did not return a usable route line.");
         }
-        ArrayList<Coordinates> routePoints = new ArrayList<>();
-
+        ArrayList<Coordinates> routePoints = new ArrayList<>(points.size());
         for (JsonNode point : points) {
             double longitude = point.get(0).asDouble();
             double latitude = point.get(1).asDouble();
-
             routePoints.add(new Coordinates(latitude, longitude));
         }
 
-        return routePoints;
+        RouteDetails details = new RouteDetails(distanceMeters, durationSeconds, directions, routePoints);
+        routeCache.put(cacheKey, details);
+        return details;
     }
 
-    /**
-     * Determine if we have a valid API key in our environment variable.
-     */
     private void checkForApiKey() {
         if (apiKey == null || apiKey.isBlank()) {
             throw new IllegalStateException(
@@ -384,27 +460,18 @@ public class MapTools {
         }
     }
 
-    /**
-     * Calculates the driving distance between two addresses in meters.
-     *
-     * @param start the route starting address
-     * @param end the route ending address
-     * @return the driving distance in meters
-     * @throws IOException if the routing service cannot return a valid distance
-     * @throws InterruptedException if the route request is interrupted
-     */
-    public double getDrivingDistance(Address start, Address end)
-            throws IOException, InterruptedException {
-        return readDrivingDistance(getRoute(getCoordinates(start), getCoordinates(end)));
-    }
+    private static final class RouteDetails {
+        final double distanceMeters;
+        final double durationSeconds;
+        final String[] directions;
+        final ArrayList<Coordinates> routePoints;
 
-    private double readDrivingDistance(JsonNode route) throws IOException {
-        JsonNode distance = route.path("summary").path("distance");
-        if (!distance.isNumber() || !Double.isFinite(distance.asDouble())
-                || distance.asDouble() < 0) {
-            throw new IOException("The routing service did not return a valid driving distance.");
+        RouteDetails(double distanceMeters, double durationSeconds,
+                     String[] directions, ArrayList<Coordinates> routePoints) {
+            this.distanceMeters = distanceMeters;
+            this.durationSeconds = durationSeconds;
+            this.directions = directions;
+            this.routePoints = routePoints;
         }
-        return distance.asDouble();
     }
-
 }

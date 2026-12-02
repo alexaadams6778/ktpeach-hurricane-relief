@@ -22,29 +22,29 @@
                 <Label text="YOUR DESTINATION" styleClass="map-route-eyebrow"/>
                 <Label fx:id="destinationLabel" text="Finding a suitable shelter…" wrapText="true" maxWidth="Infinity" styleClass="map-destination"/>
                 <Label fx:id="originLabel" text="From your request or profile location" wrapText="true" maxWidth="Infinity" styleClass="map-origin"/>
-                <Label fx:id="distanceLabel" text="" styleClass="map-distance"/>
+                <Label fx:id="distanceLabel" text="" visible="false" managed="false" styleClass="map-distance"/>
             </VBox>
         </VBox>
     </top>
     <center>
-        <ScrollPane fitToWidth="true" fitToHeight="true" hbarPolicy="NEVER" styleClass="home-scroll">
+        <ScrollPane fitToWidth="true" fitToHeight="false" hbarPolicy="NEVER" styleClass="home-scroll">
             <content>
         <VBox spacing="8" styleClass="map-content">
-            <HBox spacing="10" alignment="CENTER_LEFT" styleClass="map-status-card">
+            <HBox spacing="10" alignment="CENTER_LEFT" minHeight="-Infinity" styleClass="map-status-card">
                 <ProgressIndicator fx:id="loadingIndicator" minWidth="22" prefWidth="22" maxWidth="22" minHeight="22" prefHeight="22" maxHeight="22"/>
-                <Label fx:id="routeStatusLabel" text="Preparing route…" minWidth="0" maxWidth="Infinity" wrapText="true" HBox.hgrow="ALWAYS" styleClass="map-status"/>
+                <Label fx:id="routeStatusLabel" text="Preparing route…" minWidth="0" minHeight="-Infinity" maxWidth="Infinity" wrapText="true" HBox.hgrow="ALWAYS" styleClass="map-status"/>
             </HBox>
             <HBox spacing="8" alignment="CENTER_LEFT">
                 <Button fx:id="retryButton" text="Refresh" onAction="#findRoute" styleClass="map-small-button"/>
                 <Button text="Location" onAction="#showShelters" styleClass="map-small-button"/>
                 <Button fx:id="cancelButton" text="Cancel" onAction="#cancelRoute" styleClass="map-small-button"/>
             </HBox>
-            <StackPane minWidth="0" minHeight="200" VBox.vgrow="ALWAYS" styleClass="map-frame">
+            <StackPane minWidth="0" minHeight="230" prefHeight="250" maxHeight="265" styleClass="map-frame">
                 <fx:include fx:id="mapView" source="map-view.fxml"/>
             </StackPane>
-            <TitledPane text="Driving directions" expanded="false" animated="false" styleClass="map-instructions">
+            <TitledPane text="Driving directions" expanded="false" animated="false" minHeight="-Infinity" styleClass="map-instructions">
                 <content>
-                    <TextArea fx:id="directionsArea" editable="false" wrapText="true" prefRowCount="5"/>
+                    <TextArea fx:id="directionsArea" editable="false" wrapText="true" prefRowCount="6" minHeight="130" prefHeight="145"/>
                 </content>
             </TitledPane>
             <Button fx:id="detailsButton" text="View shelter details  →" maxWidth="Infinity" onAction="#showShelterDetails" disable="true" styleClass="map-details-button"/>
