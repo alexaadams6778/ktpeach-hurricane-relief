@@ -728,3 +728,6 @@
     -fx-stroke-line-cap: round;
     -fx-stroke-line-join: round;
 }
+
+.home-root .profile-tag-remove { -fx-background-color: transparent; -fx-border-color: transparent; -fx-padding: 0 4; -fx-text-fill: #17574d; -fx-font-size: 11px; -fx-min-height: 24; }
+.home-root .profile-tag-remove:hover { -fx-text-fill: #92442e; }

@@ -1018,4 +1018,70 @@ public class HurricaneReliefSystem {
     public void saveRequests() {
         requestList.save();
     }
+        /**
+     * Updates the current user's name, email, phone number and date of birth, then saves.
+     * @param firstName the new first name
+     * @param lastName the new last name
+     * @param email the new email address
+     * @param phoneNumber the new phone number
+     * @param dob the new date of birth
+     * @return true if a user is logged in and the changes were saved
+     */
+    public boolean updateContactInfo(String firstName, String lastName, String email,
+                                     String phoneNumber, Date dob) {
+        if (currentUser == null) {
+            return false;
+        }
+        currentUser.setFirstName(firstName);
+        currentUser.setLastName(lastName);
+        currentUser.setEmail(email);
+        currentUser.setPhoneNumber(phoneNumber);
+        currentUser.setDob(dob);
+        userList.save();
+        return true;
+    }
+
+    /**
+     * Updates the current user's home location, then saves.
+     * @param location the new home location
+     * @return true if a user is logged in and the change was saved
+     */
+    public boolean updateHomeLocation(Location location) {
+        if (currentUser == null || location == null) {
+            return false;
+        }
+        currentUser.setLocation(location);
+        userList.save();
+        return true;
+    }
+
+    /**
+     * Removes an emergency contact from the current user, then saves.
+     * @param emergencyContact the contact to remove
+     * @return true if the contact was removed and saved
+     */
+    public boolean removeEmergencyContact(EmergencyContact emergencyContact) {
+        if (currentUser == null || currentUser.getEmergencyContacts() == null) {
+            return false;
+        }
+        if (!currentUser.getEmergencyContacts().remove(emergencyContact)) {
+            return false;
+        }
+        userList.save();
+        return true;
+    }
+
+    /**
+     * Replaces the current user's medical information, then saves.
+     * @param medicalInfo the new list of medical information
+     * @return true if a user is logged in and the change was saved
+     */
+    public boolean updateMedicalInfo(ArrayList<String> medicalInfo) {
+        if (currentUser == null || medicalInfo == null) {
+            return false;
+        }
+        currentUser.setMedicalInfo(new ArrayList<String>(medicalInfo));
+        userList.save();
+        return true;
+    }
 }

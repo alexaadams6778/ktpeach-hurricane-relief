@@ -239,4 +239,59 @@ public abstract class User {
     public String toString() {
         return firstName + " " + lastName + " (" + username + ")";
     }
+        /**
+     * Updates the user's first name.
+     * @param firstName the new first name
+     */
+    public void setFirstName(String firstName) {
+        this.firstName = firstName;
+    }
+
+    /**
+     * Updates the user's last name.
+     * @param lastName the new last name
+     */
+    public void setLastName(String lastName) {
+        this.lastName = lastName;
+    }
+
+    /**
+     * Updates the user's email address.
+     * @param email the new email address
+     */
+    public void setEmail(String email) {
+        this.email = email;
+    }
+
+    /**
+     * Updates the user's phone number.
+     * @param phoneNumber the new phone number
+     */
+    public void setPhoneNumber(String phoneNumber) {
+        this.phoneNumber = phoneNumber;
+    }
+
+    /**
+     * Updates the user's date of birth.
+     * @param dob the new date of birth
+     */
+    public void setDob(Date dob) {
+        this.dob = dob;
+    }
+
+    /**
+     * Updates the user's home location.
+     * @param location the new location
+     */
+    public void setLocation(Location location) {
+        this.location = location;
+    }
+
+    /**
+     * Replaces the user's medical information.
+     * @param medicalInfo the new list of medical information
+     */
+    public void setMedicalInfo(ArrayList<String> medicalInfo) {
+        this.medicalInfo = medicalInfo;
+    }
 }
