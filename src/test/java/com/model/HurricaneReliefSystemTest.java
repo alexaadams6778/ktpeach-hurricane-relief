@@ -1,9 +1,12 @@
 package com.model;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
+
+import java.io.IOException;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -611,5 +614,81 @@ public class HurricaneReliefSystemTest {
         Volunteer volunteer = createVolunteer("rosa");
         assertThrows(IllegalArgumentException.class,
                 () -> system.exportTripInfo(volunteer, null, "trip.txt"));
+    }
+
+    @Test
+    void testGetActiveAssignmentRestoresReloadedVolunteerAndAllowsStatusUpdate() {
+        Volunteer originalVolunteer = createVolunteer("rosa");
+        ArrayList<Skill> skills = new ArrayList<Skill>();
+        skills.add(Skill.TRANSPORTATION);
+        HelpRequest request = createRequest(createVictim("frank"),
+                charlestonLocation, skills, Status.OPEN);
+        requestList.addRequest(request);
+        assertTrue(system.volunteer(originalVolunteer, request));
+
+        Volunteer reloadedVolunteer = new Volunteer(originalVolunteer.getUserID(),
+                "Volunteer", "Rosa", "Delgado", "rosa", "password",
+                "rosa@example.com", "843-222-2222", dob, charlestonLocation,
+                new ArrayList<EmergencyContact>(), new ArrayList<String>(), true);
+        reloadedVolunteer.setVehicleDescription("Ford F-350 truck");
+        userList.addUser(reloadedVolunteer);
+        system.login("rosa", "password");
+
+        HelpRequest active = system.getActiveAssignmentForCurrentVolunteer();
+        assertSame(request, active);
+        assertSame(reloadedVolunteer, active.getAssignedVolunteer());
+        assertTrue(reloadedVolunteer.getAssignedRequests().contains(request));
+        assertTrue(system.updateRequestStatus(reloadedVolunteer, active));
+        assertEquals(Status.IN_PROGRESS, active.getStatus());
+    }
+
+    @Test
+    void testUpdateRequestStatusRollsBackWhenSaveFails() {
+        Volunteer volunteer = createVolunteer("rosa");
+        ArrayList<Skill> skills = new ArrayList<Skill>();
+        skills.add(Skill.TRANSPORTATION);
+        HelpRequest request = createRequest(createVictim("frank"),
+                charlestonLocation, skills, Status.OPEN);
+        requestList.addRequest(request);
+        volunteer.acceptRequest(request);
+
+        mockedDataWriter.when(() -> DataWriter.saveRequestsChecked(any()))
+                .thenThrow(new IOException("disk full"));
+
+        assertFalse(system.updateRequestStatus(volunteer, request));
+        assertEquals(Status.ASSIGNED, request.getStatus());
+    }
+
+    @Test
+    void testUpdateRequestStatusRejectsInvalidUserOrStatus() {
+        Volunteer volunteer = createVolunteer("rosa");
+        Victim victim = createVictim("frank");
+        HelpRequest request = createRequest(victim, charlestonLocation,
+                new ArrayList<Skill>(), Status.OPEN);
+
+        assertFalse(system.updateRequestStatus(null, request));
+        assertFalse(system.updateRequestStatus(victim, request));
+        assertFalse(system.updateRequestStatus(volunteer, request));
+
+        volunteer.acceptRequest(request);
+        assertTrue(system.updateRequestStatus(volunteer, request));
+        assertFalse(system.updateRequestStatus(volunteer, request));
+    }
+
+    @Test
+    void testGetActiveAssignmentIgnoresCompletedCurrentRequest() {
+        Volunteer volunteer = createVolunteer("rosa");
+        userList.addUser(volunteer);
+        HelpRequest request = createRequest(createVictim("frank"),
+                charlestonLocation, new ArrayList<Skill>(), Status.OPEN);
+        requestList.addRequest(request);
+        system.login("rosa", "password");
+
+        assertTrue(system.volunteer(volunteer, request));
+        assertSame(request, system.getActiveAssignmentForCurrentVolunteer());
+
+        request.setStatus(Status.COMPLETE);
+        volunteer.releaseRequest(request);
+        assertNull(system.getActiveAssignmentForCurrentVolunteer());
     }
 }
