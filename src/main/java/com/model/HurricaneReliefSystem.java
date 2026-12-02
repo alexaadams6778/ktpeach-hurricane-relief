@@ -952,8 +952,12 @@ public class HurricaneReliefSystem {
             throw new IllegalArgumentException("No request is currently selected.");
         }
         Volunteer volunteer = (Volunteer) user;
-        Shelter shelter = getRecommendedShelter(request);
-        TripExporter.exportTripInfoChecked(request, volunteer, shelter, fileName);
+        HelpRequest targetRequest = resolveRequest(request);
+        if (targetRequest == null) {
+            targetRequest = request;
+        }
+        Shelter shelter = getRecommendedShelter(targetRequest);
+        TripExporter.exportTripInfoChecked(targetRequest, volunteer, shelter, fileName);
     }
 
     /**

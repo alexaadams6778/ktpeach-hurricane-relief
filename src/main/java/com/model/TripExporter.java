@@ -2,6 +2,8 @@ package com.model;
 
 import java.io.FileWriter;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.Period;
 import java.time.ZoneId;
@@ -52,7 +54,7 @@ public class TripExporter {
         }
 
         MapTools mapTools = MapTools.getInstance();
-        try (FileWriter fileWriter = new FileWriter(fileName)) {
+        try (FileWriter fileWriter = new FileWriter(fileName, StandardCharsets.UTF_8)) {
             User author = request.getAuthor();
             fileWriter.write("------------------------- Trip Information ------------------------\n");
             fileWriter.write("Family Member Info:\n");
@@ -61,7 +63,9 @@ public class TripExporter {
                         + (author.getLastName() == null ? "" : author.getLastName().trim())).trim();
                 fileWriter.write("Name: " + (fullName.isEmpty() ? "Guest" : fullName) + "\n");
                 if (author.getDob() != null) {
-                    LocalDate birthday = author.getDob().toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
+                    LocalDate birthday = Instant.ofEpochMilli(author.getDob().getTime())
+                            .atZone(ZoneId.systemDefault())
+                            .toLocalDate();
                     int age = Period.between(birthday, LocalDate.now()).getYears();
                     fileWriter.write("Age: " + age + "\n");
                 } else {
@@ -69,16 +73,28 @@ public class TripExporter {
                 }
                 String phone = author.getPhoneNumber() != null ? author.getPhoneNumber() : request.getGuestPhoneNumber();
                 fileWriter.write("Phone: " + (phone == null ? "N/A" : phone) + "\n");
-                fileWriter.write("Email: " + (author.getEmail() == null ? "N/A" : author.getEmail()) + "\n\n");
-                for (String familyMember : getFamilyMemberInfo(author)) {
-                    fileWriter.write(familyMember + "\n");
+                fileWriter.write("Email: " + (author.getEmail() == null ? "N/A" : author.getEmail()) + "\n");
+                fileWriter.write("Group Size: " + request.getNumberOfPeople() + "\n");
+                String medicalSummary = formatMedicalInfo(author.getMedicalInfo());
+                if (!medicalSummary.isEmpty()) {
+                    fileWriter.write("Medical Info: " + medicalSummary + "\n");
+                }
+                ArrayList<String> contacts = getFamilyMemberInfo(author);
+                if (!contacts.isEmpty()) {
+                    fileWriter.write("\nEmergency Contacts:\n");
+                    for (String familyMember : contacts) {
+                        fileWriter.write(familyMember + "\n");
+                    }
+                } else {
+                    fileWriter.write("\n");
                 }
             } else {
                 fileWriter.write("Name: Guest\n");
                 fileWriter.write("Age: Unknown\n");
                 String phone = request.getGuestPhoneNumber();
                 fileWriter.write("Phone: " + (phone == null ? "N/A" : phone) + "\n");
-                fileWriter.write("Email: N/A\n\n");
+                fileWriter.write("Email: N/A\n");
+                fileWriter.write("Group Size: " + request.getNumberOfPeople() + "\n\n");
             }
 
             if (request.getNumberOfPets() != 0) {
@@ -110,11 +126,18 @@ public class TripExporter {
                     "------------------------- Directions to Shelter -------------------------",
                     pickupAddress, shelterAddress);
 
+            fileWriter.write("------------------------- Shelter Information -------------------------\n");
             if (shelter != null) {
-                fileWriter.write("\nShelter Name: " + shelter.getName()
-                        + "\nAddress: " + (shelter.getLocation() == null ? "N/A" : shelter.getLocation()));
+                String shelterName = shelter.getName() == null || shelter.getName().isBlank()
+                        ? "Unnamed Shelter" : shelter.getName().trim();
+                fileWriter.write("Shelter Name: " + shelterName + "\n");
+                fileWriter.write("Address: " + (shelter.getLocation() == null ? "N/A" : shelter.getLocation()) + "\n");
+                fileWriter.write("Status: " + (shelter.isOpen() ? "Open" : "Closed") + "\n");
+                fileWriter.write("Available Spaces: " + shelter.getAvailableSpaces() + "\n");
+                fileWriter.write("Allows Pets: " + (shelter.getAllowsPets() ? "Yes" : "No") + "\n");
+                fileWriter.write("Medical Staff: " + (shelter.hasMedicalStaff() ? "Yes" : "No") + "\n");
             } else {
-                fileWriter.write("\nShelter Name: None selected\nAddress: N/A");
+                fileWriter.write("Shelter Name: None selected\nAddress: N/A\n");
             }
         }
     }
@@ -156,18 +179,44 @@ public class TripExporter {
         }
         try {
             String[] directions = mapTools.getDrivingDirections(start, end);
+            int stepNumber = 1;
             if (directions != null) {
                 for (String step : directions) {
-                    fileWriter.write(step + "\n");
+                    if (step != null && !step.isBlank()) {
+                        fileWriter.write(stepNumber + ". " + step.trim() + "\n");
+                        stepNumber++;
+                    }
                 }
+            }
+            if (stepNumber == 1) {
+                fileWriter.write("No turn-by-turn directions returned.\n");
             }
             fileWriter.write("\n");
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             fileWriter.write("Driving directions interrupted.\n\n");
-        } catch (IOException | IllegalStateException e) {
+        } catch (IOException | IllegalStateException | IllegalArgumentException e) {
             fileWriter.write("Driving directions unavailable: " + e.getMessage() + "\n\n");
         }
+    }
+
+    /**
+     * Formats non-blank medical notes for a user into a comma-separated summary.
+     *
+     * @param medicalInfo the user's medical notes
+     * @return the formatted summary, or an empty string when none exist
+     */
+    private static String formatMedicalInfo(ArrayList<String> medicalInfo) {
+        if (medicalInfo == null || medicalInfo.isEmpty()) {
+            return "";
+        }
+        ArrayList<String> entries = new ArrayList<String>();
+        for (String item : medicalInfo) {
+            if (item != null && !item.isBlank()) {
+                entries.add(item.trim());
+            }
+        }
+        return String.join(", ", entries);
     }
 
     /**
@@ -178,8 +227,19 @@ public class TripExporter {
      */
     private static ArrayList<String> getFamilyMemberInfo(User user) {
         ArrayList<String> familyMemberInfo = new ArrayList<String>();
+        if (user == null || user.getEmergencyContacts() == null) {
+            return familyMemberInfo;
+        }
         for (EmergencyContact emergencyContact : user.getEmergencyContacts()) {
-            familyMemberInfo.add(emergencyContact + "\n");
+            if (emergencyContact == null) {
+                continue;
+            }
+            String relationship = emergencyContact.getRelationship();
+            if (relationship != null && !relationship.isBlank()) {
+                familyMemberInfo.add(emergencyContact + "\nRelationship: " + relationship.trim() + "\n");
+            } else {
+                familyMemberInfo.add(emergencyContact + "\n");
+            }
         }
         return familyMemberInfo;
     }
