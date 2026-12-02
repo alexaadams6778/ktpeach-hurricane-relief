@@ -454,7 +454,27 @@ public class HurricaneReliefSystem {
         clearShelterSearch();
         currentUser = null;
         currentUser = userList.loginByEmail(email, password);
+        syncVolunteerAssignments();
         return currentUser;
+    }
+
+    /**
+     * Re-links active request assignments to the current {@link Volunteer}
+     * instances after user accounts are reloaded.
+     */
+    private void syncVolunteerAssignments() {
+        for (HelpRequest request : requestList.getRequests()) {
+            if (request == null || request.getAssignedVolunteer() == null
+                    || request.getAssignedVolunteer().getUserID() == null) {
+                continue;
+            }
+            User matched = userList.getUser(request.getAssignedVolunteer().getUserID());
+            if (matched instanceof Volunteer) {
+                Volunteer volunteer = (Volunteer) matched;
+                request.setAssignedVolunteer(volunteer);
+                volunteer.restoreAssignment(request);
+            }
+        }
     }
 
     /** Creates a resident account, persists it, and starts its session. */
@@ -843,13 +863,17 @@ public class HurricaneReliefSystem {
     }
 
     /**
-     * Advances the status of a request assigned to a volunteer.
+     * Advances the status of a request assigned to a volunteer from
+     * {@link Status#ASSIGNED} to {@link Status#IN_PROGRESS} and persists the update.
      * @param user the volunteer updating the request
      * @param request the assigned request
-     * @return true if the status was updated successfully
+     * @return true if the status was updated and saved successfully
      */
     public boolean updateRequestStatus(User user, HelpRequest request) {
-        if (!(user.getType().equalsIgnoreCase("Volunteer")) || request == null) {
+        if (user == null || user.getType() == null
+                || !(user instanceof Volunteer)
+                || !(user.getType().equalsIgnoreCase("Volunteer"))
+                || request == null) {
             return false;
         }
 
@@ -860,10 +884,76 @@ public class HurricaneReliefSystem {
             return false;
         }
 
+        Status previousStatus = request.getStatus();
+        HelpRequest previousCurrentRequest = currentRequest;
         volunteer.updateRequestStatus(request);
+        if (request.getStatus() == previousStatus) {
+            return false;
+        }
         currentRequest = request;
-        requestList.save();
+        try {
+            DataWriter.saveRequestsChecked(requestList.getRequests());
+        } catch (IOException e) {
+            request.setStatus(previousStatus);
+            currentRequest = previousCurrentRequest;
+            return false;
+        }
         return true;
+    }
+
+    /**
+     * Returns the active assignment for the signed-in volunteer, preferring the
+     * currently selected request when it belongs to the volunteer.
+     *
+     * @return the volunteer's active {@link HelpRequest}, or null if none exists
+     */
+    public HelpRequest getActiveAssignmentForCurrentVolunteer() {
+        if (!(currentUser instanceof Volunteer)) {
+            return null;
+        }
+        Volunteer volunteer = (Volunteer) currentUser;
+        if (currentRequest != null
+                && currentRequest.isActiveAssignment()
+                && volunteer.getAssignedRequests().contains(currentRequest)) {
+            return currentRequest;
+        }
+        for (HelpRequest assigned : volunteer.getAssignedRequests()) {
+            if (assigned != null && assigned.isActiveAssignment()) {
+                return assigned;
+            }
+        }
+        if (volunteer.getUserID() != null) {
+            for (HelpRequest request : requestList.getRequests()) {
+                if (request != null && request.isActiveAssignment()
+                        && request.getAssignedVolunteer() != null
+                        && volunteer.getUserID().equals(request.getAssignedVolunteer().getUserID())) {
+                    request.setAssignedVolunteer(volunteer);
+                    volunteer.restoreAssignment(request);
+                    return request;
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Exports trip details for a volunteer's assigned request to the given file path.
+     *
+     * @param user the volunteer exporting trip details
+     * @param request the assigned help request
+     * @param fileName the destination file path
+     * @throws IOException if writing the trip export file fails
+     */
+    public void exportTripInfo(User user, HelpRequest request, String fileName) throws IOException {
+        if (!(user instanceof Volunteer)) {
+            throw new IllegalArgumentException("Only volunteers can export assignment trip details.");
+        }
+        if (request == null) {
+            throw new IllegalArgumentException("No request is currently selected.");
+        }
+        Volunteer volunteer = (Volunteer) user;
+        Shelter shelter = getRecommendedShelter(request);
+        TripExporter.exportTripInfoChecked(request, volunteer, shelter, fileName);
     }
 
     /**

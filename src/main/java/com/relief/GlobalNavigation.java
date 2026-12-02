@@ -174,6 +174,7 @@ final class GlobalNavigation {
             case "requests":
             case "volunteer-requests":
             case "volunteer-request-details":
+            case "volunteer-assignment":
             case "admin-requests":
             case "createRequest":
             case "request-status":
@@ -198,7 +199,17 @@ final class GlobalNavigation {
                 if ("home".equals(home)) {
                     return "requests";
                 }
-                String roleRequests = "volunteer-home".equals(home) ? "volunteer-requests" : "admin-requests";
+                if ("volunteer-home".equals(home)) {
+                    if (App.hasView("volunteer-requests")) {
+                        return "volunteer-requests";
+                    }
+                    if (HurricaneReliefSystem.getInstance().getActiveAssignmentForCurrentVolunteer() != null
+                            && App.hasView("volunteer-assignment")) {
+                        return "volunteer-assignment";
+                    }
+                    return home;
+                }
+                String roleRequests = "admin-requests";
                 return App.hasView(roleRequests) ? roleRequests : home;
             case SHELTERS:
                 return "shelters";
