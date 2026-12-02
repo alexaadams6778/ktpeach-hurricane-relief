@@ -217,4 +217,47 @@ public class TripExporterTest {
                 () -> TripExporter.exportTripInfoChecked(request, volunteer, shelter, "  "));
     }
 
+    @Test
+    void testExportIncludesFamilyDetailsEmergencyContactShelterInfoAndNumberedDirections() throws Exception {
+        victim.getMedicalInfo().add("Asthma inhaler");
+        victim.getEmergencyContacts().add(new EmergencyContact("Deborah", "Carter", 42,
+                "deborah@example.com", "843-555-0100", "Spouse"));
+
+        TripExporter.exportTripInfoChecked(request, volunteer, shelter, tripFile.toString());
+
+        String saved = Files.readString(tripFile);
+        assertTrue(saved.contains("Group Size: 3\n"));
+        assertTrue(saved.contains("Medical Info: Asthma inhaler\n"));
+        assertTrue(saved.contains("Emergency Contacts:\nName: Deborah Carter"));
+        assertTrue(saved.contains("Relationship: Spouse\n"));
+        assertTrue(saved.contains("Directions to Location"));
+        assertTrue(saved.contains("1. Drive to the family\n2. Stop at the house\n"));
+        assertTrue(saved.contains("Directions to Shelter"));
+        assertTrue(saved.contains("1. Turn toward the shelter\n2. Arrive at the shelter\n"));
+        assertTrue(saved.contains("Shelter Information"));
+        assertTrue(saved.contains("Shelter Name: Charleston Shelter\n"));
+        assertTrue(saved.contains("Status: Open\n"));
+        assertTrue(saved.contains("Available Spaces: 98\n"));
+        assertTrue(saved.contains("Allows Pets: Yes\n"));
+        assertTrue(saved.contains("Medical Staff: No\n"));
+    }
+
+    @Test
+    void testExportHandlesNullEmergencyContactsAndEmptyDirections() throws Exception {
+        User authorWithoutContactList = new Victim(UUID.randomUUID(), "Victim", "Sam", "Ray",
+                "samray", "pw", "sam@example.com", "843-999-0000", null,
+                request.getLocation(), null, null);
+        HelpRequest guestListRequest = new HelpRequest(authorWithoutContactList, "Need ride",
+                request.getLocation(), false, new ArrayList<Skill>(), 2, 0, "", Status.ASSIGNED, Urgency.MEDIUM);
+        when(mapTools.getDrivingDirections(any(Address.class), any(Address.class)))
+                .thenReturn(new String[0]);
+
+        TripExporter.exportTripInfoChecked(guestListRequest, volunteer, shelter, tripFile.toString());
+
+        String saved = Files.readString(tripFile);
+        assertTrue(saved.contains("Name: Sam Ray\n"));
+        assertTrue(saved.contains("No turn-by-turn directions returned.\n"));
+        assertFalse(saved.contains("Emergency Contacts:"));
+    }
+
 }
