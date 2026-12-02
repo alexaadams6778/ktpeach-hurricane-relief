@@ -1052,6 +1052,147 @@ public class HurricaneReliefSystem {
     }
 
     /**
+     * Verifies shelter manager permissions, checks the family and optional pets into the
+     * target shelter, transitions the request to {@link Status#COMPLETE}, releases any
+     * assigned volunteer, and persists both shelter and request updates via {@link DataWriter}.
+     * Rolls back all in-memory changes if validation or persistence fails.
+     *
+     * @param user the user attempting to complete the request
+     * @param request the active incoming help request to complete
+     * @param targetShelter the shelter receiving the family, or null to fall back to the
+     *                      manager's assigned shelter or the request's selected shelter
+     * @param memberNames the names of the family members checking in
+     * @param petInfo the pet description, or null/blank when no pets are included
+     * @return the shelter the family was checked into
+     * @throws IOException if persisting the updated shelter or request data fails
+     * @throws IllegalArgumentException if role permissions, request state, or shelter rules fail
+     */
+    public Shelter completeRequestAndCheckIn(User user, HelpRequest request, Shelter targetShelter,
+            ArrayList<String> memberNames, String petInfo) throws IOException {
+        if (!verifyShelterManager(user)) {
+            throw new IllegalArgumentException("Only shelter managers can complete relief requests.");
+        }
+
+        HelpRequest canonicalRequest = resolveRequest(request);
+        if (canonicalRequest == null || !canonicalRequest.isActiveAssignment()) {
+            throw new IllegalArgumentException("This request is no longer active.");
+        }
+
+        ShelterManager manager = (ShelterManager) user;
+        Shelter shelter = resolveShelter(targetShelter);
+        if (shelter == null) {
+            shelter = getAssignedShelter(manager);
+        }
+        if (shelter == null) {
+            shelter = resolveShelter(canonicalRequest.getSelectedShelter());
+        }
+        if (shelter == null) {
+            throw new IllegalArgumentException("No shelter is assigned to check this family into.");
+        }
+        if (!shelter.isOpen()) {
+            throw new IllegalArgumentException("This shelter is closed to arrivals.");
+        }
+
+        ArrayList<String> occupantsToCheckIn = memberNames == null
+                ? new ArrayList<String>() : memberNames;
+        int available = shelter.getAvailableSpaces();
+        if (occupantsToCheckIn.size() > available) {
+            String shelterName = shelterText(shelter.getName());
+            throw new IllegalArgumentException("Not enough space in "
+                    + (shelterName.isEmpty() ? "this shelter" : shelterName)
+                    + " (" + available + " available, " + occupantsToCheckIn.size() + " needed).");
+        }
+
+        boolean hasPet = petInfo != null && !petInfo.trim().isEmpty();
+        if (hasPet && !shelter.getAllowsPets()) {
+            throw new IllegalArgumentException("This shelter does not allow pets.");
+        }
+
+        int previousOccupancy = shelter.getCurrentOccupancy();
+        ArrayList<String> previousOccupants = new ArrayList<String>(shelter.getOccupants());
+        ArrayList<String> previousPets = new ArrayList<String>(shelter.getPets());
+        Status previousStatus = canonicalRequest.getStatus();
+        User assignedVolunteer = canonicalRequest.getAssignedVolunteer();
+        HelpRequest previousCurrentRequest = currentRequest;
+
+        if (!shelter.checkInFamily(occupantsToCheckIn, petInfo)) {
+            throw new IllegalArgumentException(
+                    "Unable to check family in: verify shelter capacity and pet policy.");
+        }
+
+        canonicalRequest.setStatus(Status.COMPLETE);
+        if (assignedVolunteer instanceof Volunteer) {
+            ((Volunteer) assignedVolunteer).releaseRequest(canonicalRequest);
+        }
+        currentRequest = canonicalRequest;
+
+        try {
+            DataWriter.saveSheltersChecked(shelterList.getShelters());
+            DataWriter.saveRequestsChecked(requestList.getRequests());
+        } catch (IOException e) {
+            shelter.setCurrentOccupancy(previousOccupancy);
+            shelter.setOccupants(previousOccupants);
+            shelter.setPets(previousPets);
+            canonicalRequest.setStatus(previousStatus);
+            if (assignedVolunteer instanceof Volunteer) {
+                ((Volunteer) assignedVolunteer).restoreAssignment(canonicalRequest);
+            }
+            currentRequest = previousCurrentRequest;
+            try {
+                DataWriter.saveSheltersChecked(shelterList.getShelters());
+            } catch (IOException ignored) {
+                // Keep original save failure as the primary exception.
+            }
+            throw e;
+        }
+
+        return shelter;
+    }
+
+    /**
+     * Resolves a help request against the canonical request list by reference or ID.
+     *
+     * @param request the request to resolve
+     * @return the canonical saved request, or null if not found
+     */
+    private HelpRequest resolveRequest(HelpRequest request) {
+        if (request == null) {
+            return null;
+        }
+        if (requestList.getRequests().contains(request)) {
+            return request;
+        }
+        if (request.getRequestID() != null) {
+            for (HelpRequest saved : requestList.getRequests()) {
+                if (saved != null && request.getRequestID().equals(saved.getRequestID())) {
+                    return saved;
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Resolves a shelter against the canonical shelter list by ID when available.
+     *
+     * @param shelter the shelter to resolve
+     * @return the canonical shelter from {@link ShelterList}, or the input if not listed
+     */
+    private Shelter resolveShelter(Shelter shelter) {
+        if (shelter == null) {
+            return null;
+        }
+        if (shelter.getShelterID() != null) {
+            for (Shelter saved : shelterList.getShelters()) {
+                if (saved != null && shelter.getShelterID().equals(saved.getShelterID())) {
+                    return saved;
+                }
+            }
+        }
+        return shelter;
+    }
+
+    /**
      * Marks a request complete when the user has manager or administrator permission.
      * @param user the user attempting to complete the request
      * @param request the request to complete

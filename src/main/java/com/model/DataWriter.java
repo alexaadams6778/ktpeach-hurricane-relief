@@ -1,6 +1,5 @@
 package com.model;
 
-import java.io.FileWriter;
 import java.io.IOException;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
@@ -22,25 +21,50 @@ import org.json.simple.JSONObject;
 public class DataWriter extends DataConstants {
     
     /**
-     * Saves the current shelters to their JSON file
+     * Saves the current shelters to their JSON file.
      */
-
     public static void saveShelters() {
-        ShelterList shelterList = ShelterList.getInstance();
-        ArrayList<Shelter> shelters = shelterList.getShelters();
-        JSONArray jsonShelters = new JSONArray();
-
-        for (int i = 0; i < shelters.size(); i++) {
-            jsonShelters.add(getShelterJSON(shelters.get(i)));
-        }
-
-        try (FileWriter file = new FileWriter(getFileWritingPath(SHELTER_FILE_NAME, SHELTER_FILE_NAME_JSON))) {
-
-            file.write(jsonShelters.toJSONString());
-            file.flush();
-
-        } catch(IOException e) {
+        try {
+            saveSheltersChecked(ShelterList.getInstance().getShelters());
+        } catch (IOException e) {
             e.printStackTrace();
+        }
+    }
+
+    /**
+     * Writes the full shelter list atomically to JSON so callers only report
+     * success after shelter updates are persisted.
+     *
+     * @param shelters the shelters to serialize
+     * @throws IOException if the shelters file cannot be located or written
+     */
+    public static void saveSheltersChecked(ArrayList<Shelter> shelters) throws IOException {
+        JSONArray jsonShelters = new JSONArray();
+        try {
+            if (shelters != null) {
+                for (Shelter shelter : shelters) {
+                    jsonShelters.add(getShelterJSON(shelter));
+                }
+            }
+        } catch (RuntimeException e) {
+            throw new IOException("A shelter could not be converted to JSON.", e);
+        }
+        String fileName = getFileWritingPath(SHELTER_FILE_NAME, SHELTER_FILE_NAME_JSON);
+        if (fileName.isEmpty()) {
+            throw new IOException("Could not locate shelters.json.");
+        }
+        Path destination = Paths.get(fileName).toAbsolutePath();
+        Path temporary = Files.createTempFile(destination.getParent(), "shelters-", ".tmp");
+        try {
+            Files.writeString(temporary, jsonShelters.toJSONString(), StandardCharsets.UTF_8);
+            try {
+                Files.move(temporary, destination, StandardCopyOption.ATOMIC_MOVE,
+                        StandardCopyOption.REPLACE_EXISTING);
+            } catch (AtomicMoveNotSupportedException e) {
+                Files.move(temporary, destination, StandardCopyOption.REPLACE_EXISTING);
+            }
+        } finally {
+            Files.deleteIfExists(temporary);
         }
     }
 

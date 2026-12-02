@@ -106,16 +106,8 @@ public class Shelter {
         this.allowsPets = allowsPets;
         this.isOpen = isOpen;
         this.resources = resources;
-        if (occupants != null) {
-            this.occupants = occupants;
-        } else {
-            occupants = new ArrayList<String>();
-        }
-        if (pets != null) {
-            this.pets = pets;
-        } else {
-            pets = new ArrayList<String>();
-        }
+        this.occupants = (occupants != null) ? occupants : new ArrayList<String>();
+        this.pets = (pets != null) ? pets : new ArrayList<String>();
         this.hasMedicalStaff = hasMedicalStaff;
     }
 
@@ -147,6 +139,7 @@ public class Shelter {
         this.resources = resources;
         this.occupants = (occupants != null) ? occupants : new ArrayList<>();
         this.pets = (pets != null) ? pets : new ArrayList<>();
+        this.hasMedicalStaff = hasMedicalStaff;
     }
 
     /**
@@ -367,10 +360,13 @@ public class Shelter {
      */
     public boolean checkInFamily(ArrayList<String> memberNames,
                                  String petNameAndType) {
-        if (memberNames.size() > getAvailableSpaces()) {
+        if (memberNames == null || memberNames.size() > getAvailableSpaces()) {
             return false;
         }
-        if (petNameAndType != null && getAllowsPets() == false) {
+
+        boolean hasPet = petNameAndType != null
+                && !petNameAndType.trim().isEmpty();
+        if (hasPet && !getAllowsPets()) {
             return false;
         }
 
@@ -379,12 +375,6 @@ public class Shelter {
         }
         currentOccupancy += memberNames.size();
 
-        boolean hasPet = petNameAndType != null
-                && !petNameAndType.trim().isEmpty();
-
-        if (hasPet && !getAllowsPets()) {
-            return false;
-        }
         if (hasPet) {
             pets.add(petNameAndType);
         }

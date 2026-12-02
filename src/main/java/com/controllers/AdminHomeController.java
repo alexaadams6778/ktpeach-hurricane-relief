@@ -265,8 +265,8 @@ public class AdminHomeController {
 
     /**
      * Verifies shelter manager permissions, checks the family and pets into the
-     * shelter, marks the request complete, persists both updates, and refreshes
-     * the dashboard.
+     * shelter, transitions the request to complete, persists both updates via
+     * {@link HurricaneReliefSystem}, and refreshes the dashboard.
      *
      * @param request the incoming help request to complete
      */
@@ -278,45 +278,32 @@ public class AdminHomeController {
             return;
         }
 
-        if (request == null || !request.isActiveAssignment()) {
-            showFeedback("This request is no longer active.", true);
-            refresh();
-            return;
-        }
-
         ShelterManager manager = (ShelterManager) currentUser;
-        Shelter shelter = system.getAssignedShelter(manager);
-        if (shelter == null) {
-            shelter = request.getSelectedShelter();
-        }
-        if (shelter == null) {
-            showFeedback("No shelter is assigned to check this family into.", true);
-            return;
+        Shelter targetShelter = system.getAssignedShelter(manager);
+        if (targetShelter == null && request != null) {
+            targetShelter = request.getSelectedShelter();
         }
 
-        ArrayList<String> memberNames = buildMemberNames(request);
-        String petInfo = buildPetCheckInText(request);
+        ArrayList<String> memberNames = request == null
+                ? new ArrayList<String>() : buildMemberNames(request);
+        String petInfo = request == null ? null : buildPetCheckInText(request);
 
-        boolean checkedIn = system.checkInFamily(shelter, memberNames, petInfo);
-        if (!checkedIn) {
-            showFeedback("Unable to check family in: verify shelter capacity and pet policy.", true);
-            return;
-        }
-        system.saveShelters();
-
-        boolean completed = system.completeRequest(manager, request);
-        if (!completed) {
-            showFeedback("Family checked in, but the request could not be marked complete.", true);
+        try {
+            Shelter shelter = system.completeRequestAndCheckIn(
+                    currentUser, request, targetShelter, memberNames, petInfo);
+            String family = familyDisplayName(request);
+            String shelterName = clean(shelter.getName());
             refresh();
-            return;
+            showFeedback("Checked " + family + " into "
+                    + (shelterName.isEmpty() ? "shelter" : shelterName)
+                    + " and marked the request complete.", false);
+        } catch (IllegalArgumentException e) {
+            refresh();
+            showFeedback(e.getMessage(), true);
+        } catch (IOException e) {
+            refresh();
+            showFeedback("Could not save the shelter check-in or request update. Please try again.", true);
         }
-        system.saveRequests();
-
-        String family = familyDisplayName(request);
-        String shelterName = clean(shelter.getName());
-        refresh();
-        showFeedback("Checked " + family + " into " + (shelterName.isEmpty() ? "shelter" : shelterName)
-                + " and marked the request complete.", false);
     }
 
     /**

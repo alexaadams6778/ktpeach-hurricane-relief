@@ -169,9 +169,10 @@ public class DataLoader extends DataConstants{
 
         ArrayList<Shelter> ret = new ArrayList<>();
 
-        try {
-            // Read the JSON file
-            BufferedReader reader = getReaderFromFile(SHELTER_FILE_NAME, SHELTER_FILE_NAME_JSON);
+        try (BufferedReader reader = getReaderFromFile(SHELTER_FILE_NAME, SHELTER_FILE_NAME_JSON)) {
+            if (reader == null) {
+                return ret;
+            }
             JSONParser parser = new JSONParser();
             JSONArray sheltersJSON = (JSONArray) parser.parse(reader);
 
@@ -254,8 +255,10 @@ public class DataLoader extends DataConstants{
     public static ArrayList<HelpRequest> loadRequests() {
         ArrayList<HelpRequest> ret = new ArrayList<>();
 
-        try {
-            BufferedReader reader = getReaderFromFile(REQUEST_FILE_NAME, REQUEST_FILE_NAME_JSON);
+        try (BufferedReader reader = getReaderFromFile(REQUEST_FILE_NAME, REQUEST_FILE_NAME_JSON)) {
+            if (reader == null) {
+                return ret;
+            }
             JSONParser parser = new JSONParser();
             JSONArray requestsJSON = (JSONArray)parser.parse(reader);
 
