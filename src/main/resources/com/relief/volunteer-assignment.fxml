@@ -63,10 +63,10 @@
                                 </VBox>
                             </VBox>
                         </VBox>
-                        <Button fx:id="exportButton" onAction="#exportTrip" maxWidth="Infinity" styleClass="volunteer-export-button" accessibleText="Export trip details">
+                        <Button fx:id="exportButton" onAction="#exportTrip" maxWidth="Infinity" styleClass="volunteer-export-button" accessibleText="Export Trip Details">
                             <graphic>
                                 <HBox prefWidth="${exportButton.width - 32}" alignment="CENTER_LEFT" spacing="10">
-                                    <Label text="Export trip details" styleClass="volunteer-detail-heading"/>
+                                    <Label text="Export Trip Details" styleClass="volunteer-detail-heading"/>
                                     <Region HBox.hgrow="ALWAYS"/>
                                     <SVGPath content="M 12 3 L 12 15 M 7 10 L 12 15 L 17 10 M 4 19 L 20 19" styleClass="icon"/>
                                 </HBox>
