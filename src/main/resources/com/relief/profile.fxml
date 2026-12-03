@@ -24,14 +24,14 @@
                 </Button>
             </HBox>
             <HBox fx:id="identityRow" alignment="TOP_LEFT" spacing="14">
+                <StackPane minWidth="64" prefWidth="64" maxWidth="64" minHeight="64" prefHeight="64" maxHeight="64" styleClass="profile-avatar">
+                    <Label fx:id="initialsLabel" text="?" styleClass="profile-initials"/>
+                </StackPane>
                 <VBox HBox.hgrow="ALWAYS" styleClass="header-copy">
                     <Label fx:id="nameLabel" styleClass="header-title"/>
                     <Label fx:id="usernameLabel" styleClass="header-subtitle"/>
                     <Label fx:id="typeLabel" styleClass="profile-badge"/>
                 </VBox>
-                <StackPane minWidth="64" prefWidth="64" maxWidth="64" minHeight="64" prefHeight="64" maxHeight="64" styleClass="profile-avatar">
-                    <Label fx:id="initialsLabel" text="?" styleClass="profile-initials"/>
-                </StackPane>
             </HBox>
             <VBox fx:id="editTitleBox" styleClass="header-copy" visible="false" managed="false">
                 <Label fx:id="editTitleLabel" styleClass="header-title"/>

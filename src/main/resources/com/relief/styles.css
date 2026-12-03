@@ -22,9 +22,9 @@
 .button:pressed { -fx-opacity: 0.85; }
 .button:focused { -fx-border-color: #17574d; }
 .page-header {
-    -fx-min-height: 160px;
-    -fx-pref-height: 160px;
-    -fx-max-height: 160px;
+    -fx-min-height: 145;
+    -fx-pref-height: 145;
+    -fx-max-height: 145;
     -fx-spacing: 10;
     -fx-background-color: #fbe9de;
     -fx-padding: 12 22;
