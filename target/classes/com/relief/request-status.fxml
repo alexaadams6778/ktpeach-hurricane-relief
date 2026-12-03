@@ -81,6 +81,7 @@
                             </VBox>
                         </HBox>
                         <Button fx:id="editButton" text="Edit request" maxWidth="Infinity" onAction="#editRequest" styleClass="requests-outline-button"/>
+                        <Button text="Export request details" maxWidth="Infinity" onAction="#exportRequestDetails" styleClass="requests-outline-button"/>
                         <Button fx:id="cancelButton" text="Cancel request" maxWidth="Infinity" onAction="#askCancel" styleClass="requests-text-button"/>
                         <VBox fx:id="confirmBox" visible="false" managed="false" spacing="10" styleClass="requests-confirm">
                             <Label text="Cancel this request?" styleClass="requests-small-heading"/>

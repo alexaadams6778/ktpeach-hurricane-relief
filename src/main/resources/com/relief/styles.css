@@ -587,6 +587,12 @@
     -fx-border-color: white;
     -fx-border-width: 3;
     -fx-border-radius: 100;
+    -fx-min-width: 64;
+    -fx-pref-width: 64;
+    -fx-max-width: 64;
+    -fx-min-height: 64;
+    -fx-pref-height: 64;
+    -fx-max-height: 64;
     -fx-padding: 0;
     -fx-translate-y: 0;
     -fx-content-display: graphic-only;

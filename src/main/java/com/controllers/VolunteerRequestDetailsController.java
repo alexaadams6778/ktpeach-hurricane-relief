@@ -140,6 +140,18 @@ public class VolunteerRequestDetailsController {
     }
 
     /**
+     * Opens the shelter map screen from the bottom navigation bar.
+     */
+    @FXML
+    private void showMap() {
+        try {
+            App.openMap(null, "volunteer-request-details");
+        } catch (IOException e) {
+            showFeedback("The map could not be opened.", false);
+        }
+    }
+
+    /**
      * Opens the shared shelters search screen from the bottom navigation bar.
      */
     @FXML
