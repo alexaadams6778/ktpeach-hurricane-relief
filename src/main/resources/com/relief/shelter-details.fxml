@@ -8,24 +8,23 @@
         <URL value="@styles.css"/>
     </stylesheets>
     <top>
-        <VBox spacing="20" styleClass="home-header, shelter-header">
-            <HBox alignment="CENTER_LEFT" spacing="10">
+        <VBox styleClass="page-header">
+            <HBox styleClass="header-brand-row">
+                <StackPane styleClass="brand-icon">
+                    <SVGPath content="M 2 10 L 12 2 L 22 10 M 5 8 L 5 22 L 10 22 L 10 14 L 14 14 L 14 22 L 19 22 L 19 8" styleClass="icon"/>
+                </StackPane>
+                <VBox HBox.hgrow="ALWAYS" styleClass="brand-lockup">
+                    <Label text="KTPeach" styleClass="brand-name"/>
+                    <Label text="HURRICANE RELIEF" styleClass="brand-tagline"/>
+                </VBox>
                 <Button onAction="#showShelters" accessibleText="Back to shelters" styleClass="shelter-back">
                     <graphic><SVGPath content="M 19 12 L 5 12 M 11 6 L 5 12 L 11 18" styleClass="back-arrow-icon"/></graphic>
                 </Button>
-                <StackPane minWidth="30" prefWidth="30" maxWidth="30" minHeight="30" prefHeight="30" maxHeight="30" styleClass="brand-icon">
-                    <SVGPath content="M 2 10 L 12 2 L 22 10 M 5 8 L 5 22 L 10 22 L 10 14 L 14 14 L 14 22 L 19 22 L 19 8" styleClass="icon"/>
-                </StackPane>
-                <VBox spacing="1">
-                    <Label text="KTPeach" styleClass="brand-name"/>
-                    <Label text="HURRICANE RELIEF" styleClass="brand-subtitle"/>
-                </VBox>
-                <Region HBox.hgrow="ALWAYS"/>
                 <Button fx:id="profileButton" text="?" styleClass="avatar" accessibleText="Profile"/>
             </HBox>
-            <VBox spacing="6">
-                <Label text="Shelter details" styleClass="shelter-page-title"/>
-                <Label text="Find a safe place for your family." wrapText="true" styleClass="muted"/>
+            <VBox styleClass="header-copy">
+                <Label text="Shelter details" styleClass="header-title"/>
+                <Label text="Find a safe place for your family." wrapText="true" styleClass="header-subtitle"/>
             </VBox>
         </VBox>
     </top>
