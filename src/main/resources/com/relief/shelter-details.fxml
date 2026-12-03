@@ -37,6 +37,7 @@
                     <VBox spacing="8">
                         <Label fx:id="shelterNameLabel" text="Shelter details" wrapText="true" styleClass="shelter-details-name"/>
                         <Label fx:id="addressLabel" text="" wrapText="true" styleClass="muted"/>
+                        <Label fx:id="distanceLabel" text="" wrapText="true" visible="false" managed="false" styleClass="shelter-result-features"/>
                     </VBox>
                     <HBox alignment="CENTER_LEFT" spacing="16" fillHeight="false" styleClass="shelter-capacity-banner">
                         <Label fx:id="capacityLabel" text="—" styleClass="shelter-capacity-number"/>

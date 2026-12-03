@@ -37,6 +37,10 @@
                     <VBox fx:id="locationEditor" spacing="10" visible="false" managed="false" styleClass="shelter-info-card">
                         <Label text="Change search location" styleClass="shelter-info-heading"/>
                         <VBox spacing="5">
+                            <Label text="Street address (optional)"/>
+                            <TextField fx:id="addressField" promptText="123 Main Street" styleClass="auth-field" onAction="#applyLocation"/>
+                        </VBox>
+                        <VBox spacing="5">
                             <Label text="City"/>
                             <TextField fx:id="cityField" promptText="City" styleClass="auth-field" onAction="#applyLocation"/>
                         </VBox>
@@ -50,7 +54,7 @@
                                 <TextField fx:id="zipField" promptText="ZIP code" minWidth="0" styleClass="auth-field" onAction="#applyLocation"/>
                             </VBox>
                         </HBox>
-                        <Label text="Enter a ZIP code or both city and state. This changes this search only." wrapText="true" styleClass="shelter-caption"/>
+                        <Label text="Enter a ZIP code or both city and state. Street address is optional, and this changes this search only." wrapText="true" styleClass="shelter-caption"/>
                         <Button text="Use location" onAction="#applyLocation" maxWidth="Infinity"/>
                     </VBox>
                     <HBox spacing="8" fillHeight="false">
@@ -61,7 +65,7 @@
                     <HBox alignment="CENTER_LEFT" spacing="8">
                         <Label fx:id="matchCountLabel" text="0 matching shelters" styleClass="section-title"/>
                         <Region HBox.hgrow="ALWAYS"/>
-                        <Label text="Same ZIP/city first" styleClass="shelter-sort-label"/>
+                        <Label fx:id="sortLabel" text="Closest first" styleClass="shelter-sort-label"/>
                     </HBox>
                     <Label fx:id="feedbackLabel" text="" wrapText="true" visible="false" managed="false" styleClass="auth-feedback"/>
                     <Label fx:id="emptyResultsLabel" text="" wrapText="true" styleClass="muted"/>

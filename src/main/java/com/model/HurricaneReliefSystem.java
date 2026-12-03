@@ -2,7 +2,16 @@ package com.model;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Date;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import com.location.Address;
+import com.location.MapTools;
 
 /**
  * @author KTPeach
@@ -20,6 +29,8 @@ public class HurricaneReliefSystem {
     private HelpRequest currentRequest;
     private Shelter currentShelter;
     private Location shelterSearchOverride;
+    private String cachedShelterDistanceOrigin;
+    private final Map<UUID, Double> shelterDistancesMiles = new ConcurrentHashMap<>();
     private HurricaneData hurricaneData;
 
     private HurricaneReliefSystem() {
@@ -299,12 +310,18 @@ public class HurricaneReliefSystem {
         return hasSearchLocation(currentUser.getLocation()) ? currentUser.getLocation() : null;
     }
 
+    /**
+     * Sets a session-only search location for finding shelters.
+     *
+     * @param location the search location containing a ZIP code or city and state
+     */
     public void setShelterSearchLocation(Location location) {
         if (currentUser == null) throw new IllegalArgumentException("Please log in to search for a shelter.");
         if (!hasSearchLocation(location)) {
             throw new IllegalArgumentException("Enter a ZIP code or both a city and state.");
         }
         shelterSearchOverride = location;
+        clearCachedShelterDistances();
     }
 
     private boolean hasSearchLocation(Location location) {
@@ -329,16 +346,135 @@ public class HurricaneReliefSystem {
                 || request.getNeededSkills().contains(Skill.EMT));
     }
 
-    /** Address-based ordering only: same ZIP, same city/state, then same state. */
+    /**
+     * Returns open shelters matching the requested criteria, sorted by cached driving distance
+     * when available, or by ZIP/city/state proximity otherwise.
+     *
+     * @param pets whether pets must be allowed
+     * @param medical whether medical staff are required
+     * @param capacity minimum available spaces required
+     * @return matching open shelters sorted closest-first
+     */
     public ArrayList<Shelter> findSheltersForCurrentUser(boolean pets, boolean medical, int capacity) {
         ArrayList<Shelter> matches = new ArrayList<>();
         Location location = getShelterSearchLocation();
         if (location == null) return matches;
-        for (Shelter shelter : shelterList.getShelters(pets, medical, Math.max(1, capacity))) {
-            if (shelterAreaRank(location, shelter.getLocation()) < 3) matches.add(shelter);
-        }
-        matches.sort(java.util.Comparator.comparingInt(s -> shelterAreaRank(location, s.getLocation())));
+        matches.addAll(shelterList.getShelters(pets, medical, Math.max(1, capacity)));
+        boolean useDistances = hasCachedShelterDistances();
+        matches.sort((first, second) -> {
+            if (useDistances) {
+                Double d1 = getCachedShelterDistanceMiles(first);
+                Double d2 = getCachedShelterDistanceMiles(second);
+                if (d1 != null && d2 != null) {
+                    int cmp = Double.compare(d1, d2);
+                    if (cmp != 0) return cmp;
+                } else if (d1 != null) {
+                    return -1;
+                } else if (d2 != null) {
+                    return 1;
+                }
+            }
+            return Integer.compare(shelterAreaRank(location, first.getLocation()),
+                    shelterAreaRank(location, second.getLocation()));
+        });
         return matches;
+    }
+
+    /**
+     * Returns whether driving distances have already been cached for the active search location.
+     *
+     * @return true if cached distances match the current shelter search location
+     */
+    public boolean hasCachedShelterDistances() {
+        Location location = getShelterSearchLocation();
+        return location != null && locationKey(location).equals(cachedShelterDistanceOrigin);
+    }
+
+    /**
+     * Returns the cached driving distance in miles from the active search location to a shelter.
+     *
+     * @param shelter the destination shelter
+     * @return the driving distance in miles, or null if unavailable
+     */
+    public Double getCachedShelterDistanceMiles(Shelter shelter) {
+        if (shelter == null || shelter.getShelterID() == null || !hasCachedShelterDistances()) {
+            return null;
+        }
+        return shelterDistancesMiles.get(shelter.getShelterID());
+    }
+
+    /**
+     * Computes and caches driving distances in miles from the active search location to all open shelters
+     * using {@link MapTools#getDrivingDistances(Address, List)}. Call from a background thread.
+     *
+     * @return a map of shelter IDs to driving distances in miles
+     * @throws IOException if geocoding or distance matrix calculation fails
+     * @throws InterruptedException if the lookup is interrupted
+     */
+    public Map<UUID, Double> loadShelterDistancesForCurrentSearch() throws IOException, InterruptedException {
+        Location originLocation = getShelterSearchLocation();
+        if (originLocation == null) {
+            return Collections.emptyMap();
+        }
+        String key = locationKey(originLocation);
+        if (key.equals(cachedShelterDistanceOrigin)) {
+            return new HashMap<>(shelterDistancesMiles);
+        }
+
+        Address origin = toAddress(originLocation);
+        ArrayList<Shelter> openShelters = new ArrayList<>();
+        List<Address> destinations = new ArrayList<>();
+        for (Shelter shelter : shelterList.getShelters()) {
+            if (shelter == null || !shelter.isOpen() || shelter.getLocation() == null) {
+                continue;
+            }
+            Address destination = toAddress(shelter.getLocation());
+            if (destination.toString().isBlank()) {
+                continue;
+            }
+            openShelters.add(shelter);
+            destinations.add(destination);
+        }
+
+        Map<UUID, Double> computed = new HashMap<>();
+        if (!openShelters.isEmpty()) {
+            double[] meters = MapTools.getInstance().getDrivingDistances(origin, destinations);
+            for (int i = 0; i < openShelters.size() && i < meters.length; i++) {
+                double distanceMeters = meters[i];
+                if (Double.isFinite(distanceMeters) && distanceMeters >= 0
+                        && openShelters.get(i).getShelterID() != null) {
+                    computed.put(openShelters.get(i).getShelterID(), distanceMeters / 1609.344);
+                }
+            }
+        } else {
+            MapTools.getInstance().getCoordinates(origin);
+        }
+
+        synchronized (shelterDistancesMiles) {
+            if (key.equals(locationKey(getShelterSearchLocation()))) {
+                shelterDistancesMiles.clear();
+                shelterDistancesMiles.putAll(computed);
+                cachedShelterDistanceOrigin = key;
+            }
+        }
+        return computed;
+    }
+
+    private Address toAddress(Location location) {
+        return new Address(location.getAddress(), location.getCity(),
+                location.getState(), location.getZipCode());
+    }
+
+    private String locationKey(Location location) {
+        if (location == null) return "";
+        return (shelterText(location.getAddress()) + "|" + shelterText(location.getCity())
+                + "|" + shelterText(location.getState()) + "|" + shelterText(location.getZipCode()))
+                .toLowerCase(Locale.ROOT);
+    }
+
+    private void clearCachedShelterDistances() {
+        cachedShelterDistanceOrigin = null;
+        shelterDistancesMiles.clear();
     }
 
     /** Map routing compares all eligible saved shelters, including across state lines. */
@@ -421,6 +557,7 @@ public class HurricaneReliefSystem {
     private void clearShelterSearch() {
         currentShelter = null;
         shelterSearchOverride = null;
+        clearCachedShelterDistances();
     }
 
     /**
