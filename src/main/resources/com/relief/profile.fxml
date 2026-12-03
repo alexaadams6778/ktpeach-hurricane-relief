@@ -8,34 +8,34 @@
         <URL value="@styles.css"/>
     </stylesheets>
     <top>
-        <VBox spacing="16" styleClass="home-header">
-            <HBox alignment="CENTER_LEFT" spacing="10">
+        <VBox styleClass="page-header">
+            <HBox styleClass="header-brand-row">
+                <StackPane styleClass="brand-icon">
+                    <SVGPath content="M 2 10 L 12 2 L 22 10 M 5 8 L 5 22 L 10 22 L 10 14 L 14 14 L 14 22 L 19 22 L 19 8" styleClass="icon"/>
+                </StackPane>
+                <VBox HBox.hgrow="ALWAYS" styleClass="brand-lockup">
+                    <Label text="KTPeach" styleClass="brand-name"/>
+                    <Label text="HURRICANE RELIEF" styleClass="brand-tagline"/>
+                </VBox>
                 <Button fx:id="backButton" onAction="#backToProfile" visible="false" managed="false" styleClass="profile-back" accessibleText="Back to profile">
                     <graphic>
                         <SVGPath content="M 21 12 L 3 12 M 10 5 L 3 12 L 10 19" styleClass="icon"/>
                     </graphic>
                 </Button>
-                <StackPane minWidth="36" prefWidth="36" maxWidth="36" minHeight="36" prefHeight="36" maxHeight="36" styleClass="brand-icon">
-                    <SVGPath content="M 2 10 L 12 2 L 22 10 M 5 8 L 5 22 L 10 22 L 10 14 L 14 14 L 14 22 L 19 22 L 19 8" styleClass="icon"/>
-                </StackPane>
-                <VBox spacing="1">
-                    <Label text="KTPeach" styleClass="brand-name"/>
-                    <Label text="HURRICANE RELIEF" styleClass="brand-subtitle"/>
-                </VBox>
             </HBox>
-            <HBox fx:id="identityRow" alignment="CENTER_LEFT" spacing="14">
+            <HBox fx:id="identityRow" alignment="TOP_LEFT" spacing="14">
+                <VBox HBox.hgrow="ALWAYS" styleClass="header-copy">
+                    <Label fx:id="nameLabel" styleClass="header-title"/>
+                    <Label fx:id="usernameLabel" styleClass="header-subtitle"/>
+                    <Label fx:id="typeLabel" styleClass="profile-badge"/>
+                </VBox>
                 <StackPane minWidth="64" prefWidth="64" maxWidth="64" minHeight="64" prefHeight="64" maxHeight="64" styleClass="profile-avatar">
                     <Label fx:id="initialsLabel" text="?" styleClass="profile-initials"/>
                 </StackPane>
-                <VBox spacing="4">
-                    <Label fx:id="nameLabel" styleClass="profile-name"/>
-                    <Label fx:id="usernameLabel" styleClass="muted"/>
-                    <Label fx:id="typeLabel" styleClass="profile-badge"/>
-                </VBox>
             </HBox>
-            <VBox fx:id="editTitleBox" spacing="4" visible="false" managed="false">
-                <Label fx:id="editTitleLabel" styleClass="profile-name"/>
-                <Label fx:id="editSubtitleLabel" wrapText="true" styleClass="muted"/>
+            <VBox fx:id="editTitleBox" styleClass="header-copy" visible="false" managed="false">
+                <Label fx:id="editTitleLabel" styleClass="header-title"/>
+                <Label fx:id="editSubtitleLabel" wrapText="true" styleClass="header-subtitle"/>
             </VBox>
         </VBox>
     </top>
