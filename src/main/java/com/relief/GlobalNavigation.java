@@ -10,6 +10,7 @@ import javafx.scene.Node;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ContextMenu;
+import javafx.scene.control.CustomMenuItem;
 import javafx.scene.control.Label;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.SeparatorMenuItem;
@@ -121,36 +122,52 @@ final class GlobalNavigation {
             avatar.getStyleClass().add("avatar");
             ((HBox) firstRow).getChildren().addAll(spacer, avatar);
         }
-        String first = user.getFirstName() == null ? "" : user.getFirstName().strip();
-        String last = user.getLastName() == null ? "" : user.getLastName().strip();
-        String name = (first + " " + last).strip();
-        String initials = initial(first) + initial(last);
-        avatar.setText(initials.isEmpty() ? "?" : initials.toUpperCase(Locale.ROOT));
-        avatar.setAccessibleText(name.isEmpty() ? "Open account menu" : "Open account menu for " + name);
+        Label identity = new Label();
+        CustomMenuItem account = new CustomMenuItem(identity);
+        account.setDisable(true);
+        account.getStyleClass().add("account-menu-identity");
 
-        HurricaneReliefSystem system = HurricaneReliefSystem.getInstance();
-        boolean profileAvailable = App.hasView("profile");
-        MenuItem profile = new MenuItem(profileAvailable ? "Profile" : "Profile coming soon");
-        if (profileAvailable) {
-            profile.setOnAction(event -> navigate(Item.PROFILE, page, screen));
-        } else {
-            profile.setDisable(true);
+        ContextMenu menu = new ContextMenu(account, new SeparatorMenuItem());
+        menu.getStyleClass().add("account-menu");
+        menu.getScene().getRoot().getStylesheets().add(App.class.getResource("styles.css").toExternalForm());
+        if (App.hasView("profile")) {
+            addAccountAction(menu, "View Profile", () -> navigate(Item.PROFILE, page, screen));
         }
-        MenuItem switchAccount = new MenuItem("Switch account");
-        switchAccount.setOnAction(event -> returnToLogin(system::switchAccount, screen));
-        MenuItem logout = new MenuItem("Log out");
-        logout.setOnAction(event -> returnToLogin(system::logout, screen));
-        ContextMenu menu = new ContextMenu(profile, new SeparatorMenuItem(), switchAccount, logout);
-        menu.setStyle("-fx-color: #f7f9f5; -fx-control-inner-background: white; -fx-box-border: #adc4ba;");
+        HurricaneReliefSystem system = HurricaneReliefSystem.getInstance();
+        addAccountAction(menu, "Switch account", () -> returnToLogin(system::switchAccount, screen));
+        addAccountAction(menu, "Log out", () -> returnToLogin(system::logout, screen));
+
+        updateAccountIdentity(avatar, identity, user);
+        menu.setOnShowing(event -> updateAccountIdentity(avatar, identity, user));
         avatar.setContextMenu(menu);
-        Button anchor = avatar;
         avatar.setOnAction(event -> {
             if (menu.isShowing()) {
                 menu.hide();
             } else {
-                menu.show(anchor, Side.BOTTOM, 0, 0);
+                menu.show(avatar, Side.BOTTOM, 0, 6);
             }
         });
+    }
+
+    private static void updateAccountIdentity(Button avatar, Label identity, User user) {
+        String first = user.getFirstName() == null ? "" : user.getFirstName().strip();
+        String last = user.getLastName() == null ? "" : user.getLastName().strip();
+        String name = (first + " " + last).strip();
+        String username = user.getUsername() == null ? "" : user.getUsername().strip();
+        String displayName = name.isEmpty() ? (username.isEmpty() ? "Signed-in account" : "@" + username) : name;
+        identity.setText(displayName);
+        String initials = initial(first) + initial(last);
+        avatar.setText(initials.isEmpty() ? "?" : initials.toUpperCase(Locale.ROOT));
+        avatar.setAccessibleText("Open account menu for " + displayName);
+    }
+
+    private static void addAccountAction(ContextMenu menu, String label, Runnable action) {
+        MenuItem item = new MenuItem(label);
+        item.setOnAction(event -> {
+            menu.hide();
+            action.run();
+        });
+        menu.getItems().add(item);
     }
 
     private static void returnToLogin(Runnable endSession, BorderPane screen) {
