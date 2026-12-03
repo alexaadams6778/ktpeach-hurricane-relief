@@ -1112,4 +1112,50 @@ public class HurricaneReliefSystemTest {
         assertThrows(IOException.class, () -> system.removeRequest(admin, request));
         assertTrue(requestList.getRequests().contains(request));
     }
+
+    @Test
+    void testGetRequestsForVolunteerOrdersActiveFirstThenPastAndHandlesNull() {
+        Volunteer rosa = createVolunteer("rosa");
+        Volunteer other = createVolunteer("colby");
+        Victim frank = createVictim("frank");
+
+        HelpRequest pastFirst = createRequest(frank, charlestonLocation,
+                new ArrayList<Skill>(), Status.COMPLETE);
+        pastFirst.setAssignedVolunteer(rosa);
+
+        HelpRequest activeOld = createRequest(frank, charlestonLocation,
+                new ArrayList<Skill>(), Status.ASSIGNED);
+        activeOld.setAssignedVolunteer(rosa);
+
+        HelpRequest pastSecond = createRequest(frank, charlestonLocation,
+                new ArrayList<Skill>(), Status.COMPLETE);
+        pastSecond.setAssignedVolunteer(rosa);
+
+        HelpRequest activeNew = createRequest(frank, charlestonLocation,
+                new ArrayList<Skill>(), Status.IN_PROGRESS);
+        activeNew.setAssignedVolunteer(rosa);
+
+        HelpRequest openUnassigned = createRequest(frank, charlestonLocation,
+                new ArrayList<Skill>(), Status.OPEN);
+
+        HelpRequest otherVolunteerRequest = createRequest(frank, charlestonLocation,
+                new ArrayList<Skill>(), Status.ASSIGNED);
+        otherVolunteerRequest.setAssignedVolunteer(other);
+
+        requestList.addRequest(pastFirst);
+        requestList.addRequest(activeOld);
+        requestList.addRequest(pastSecond);
+        requestList.addRequest(activeNew);
+        requestList.addRequest(openUnassigned);
+        requestList.addRequest(otherVolunteerRequest);
+
+        ArrayList<HelpRequest> results = system.getRequestsForVolunteer(rosa);
+        assertEquals(4, results.size());
+        assertSame(activeNew, results.get(0));
+        assertSame(activeOld, results.get(1));
+        assertSame(pastSecond, results.get(2));
+        assertSame(pastFirst, results.get(3));
+
+        assertTrue(system.getRequestsForVolunteer(null).isEmpty());
+    }
 }
