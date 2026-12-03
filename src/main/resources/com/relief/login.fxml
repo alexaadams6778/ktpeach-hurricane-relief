@@ -39,7 +39,9 @@
                             <TextField fx:id="txt_visiblePassword" promptText="Enter your password" styleClass="login-field" onAction="#login" visible="false" managed="false"/>
                         </StackPane>
                     </VBox>
-                    <CheckBox fx:id="showPasswordCheckBox" text="Show password"/>
+                    <CheckBox fx:id="showPasswordCheckBox"
+                        text="Show password"
+                        styleClass="show-password"/>
                     <Label fx:id="feedback" wrapText="true" visible="false" managed="false" styleClass="auth-feedback"/>
                     <Button fx:id="loginButton" onAction="#login" maxWidth="Infinity" minHeight="46" prefHeight="46" maxHeight="46" styleClass="create-button" accessibleText="Log in">
                         <graphic>

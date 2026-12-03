@@ -88,7 +88,7 @@ public class Guest {
     }
 
     /**
-     * Cancels a help request created by this guest.
+     * Cancels and removes a help request created by this guest.
      *
      * @param request the request to cancel
      */
@@ -98,6 +98,7 @@ public class Guest {
         }
 
         if (request.getGuestPhoneNumber().equals(phoneNumber)) {
+            RequestList.getInstance().removeRequest(request);
             request.setStatus(Status.CANCELLED);
         }
     }

@@ -806,3 +806,46 @@
     -fx-font-size: 10px;
     -fx-font-weight: bold;
 }
+
+.show-password {
+    -fx-text-fill: #687f78;
+    -fx-font-size: 11px;
+    -fx-graphic-text-gap: 8;
+    -fx-padding: 5 0;
+    -fx-cursor: hand;
+}
+
+.show-password .box {
+    -fx-background-color: white;
+    -fx-background-insets: 0;
+    -fx-background-radius: 5;
+    -fx-border-color: #adc4ba;
+    -fx-border-radius: 5;
+    -fx-border-width: 1;
+    -fx-padding: 4;
+}
+
+.show-password:hover {
+    -fx-text-fill: #17574d;
+}
+
+.show-password:hover .box {
+    -fx-background-color: #e8efe5;
+    -fx-border-color: #17574d;
+}
+
+.show-password:selected .box {
+    -fx-background-color: #17574d;
+    -fx-border-color: #17574d;
+}
+
+.show-password:selected .mark {
+    -fx-background-color: white;
+}
+
+.show-password:focused .box {
+    -fx-border-color: #17574d;
+    -fx-effect: dropshadow(
+        gaussian, rgba(23, 87, 77, 0.25), 5, 0, 0, 0
+    );
+}

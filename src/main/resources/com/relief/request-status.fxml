@@ -85,7 +85,7 @@
                         <Button fx:id="cancelButton" text="Cancel request" maxWidth="Infinity" onAction="#askCancel" styleClass="requests-text-button"/>
                         <VBox fx:id="confirmBox" visible="false" managed="false" spacing="10" styleClass="requests-confirm">
                             <Label text="Cancel this request?" styleClass="requests-small-heading"/>
-                            <Label text="It will stay in your history, but volunteers will no longer see it as active." wrapText="true" styleClass="muted"/>
+                            <Label text="This will permanently remove your request and release any assigned volunteer." wrapText="true" styleClass="muted"/>
                             <HBox spacing="10">
                                 <Button text="Keep request" onAction="#keepRequest" styleClass="requests-outline-button"/>
                                 <Button text="Yes, cancel" onAction="#confirmCancel"/>
