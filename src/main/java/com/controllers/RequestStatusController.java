@@ -22,7 +22,7 @@ public class RequestStatusController {
             detailContent.setVisible(false); detailContent.setManaged(false);
             showFeedback("Open a request from Your requests to see its details."); return;
         }
-        requestReferenceLabel.setText("Request #" + RequestDisplayController.id(request) + " · " + RequestDisplayController.support(request));
+        requestReferenceLabel.setText(RequestDisplayController.support(request));
         statusLabel.setText(RequestDisplayController.stage(request));
         String[] messages = {"Your request is open. We’ll update you here.", "A volunteer is coordinating your support.",
                 "Your volunteer is helping with your request.", "Your request has been completed.", "This request has been cancelled."};
@@ -48,7 +48,6 @@ public class RequestStatusController {
     private void exportRequestDetails() {
         if (request == null) return;
         DetailsTextExporter.save(requestReferenceLabel.getScene().getWindow(), "Relief request details", "relief-request.txt",
-                field("Request reference", "#" + RequestDisplayController.id(request)),
                 field("Status", statusLabel.getText()),
                 field("Status update", statusMessageLabel.getText()),
                 field("Group size", groupLabel.getText()),

@@ -320,11 +320,6 @@ public class AdminRequestsController {
         badgeRow.setFillHeight(false);
 
         Label familyLabel = createWrappingLabel(familyDisplayName(request), "volunteer-card-title");
-        Label refLabel = createLabel("#" + RequestDisplayController.id(request), "requests-card-reference");
-        Region titleSpacer = new Region();
-        HBox.setHgrow(titleSpacer, Priority.ALWAYS);
-        HBox titleRow = new HBox(8, familyLabel, titleSpacer, refLabel);
-        titleRow.setAlignment(Pos.BASELINE_LEFT);
 
         Label supportLabel = createWrappingLabel(RequestDisplayController.support(request), "volunteer-card-support");
         Label groupLabel = createWrappingLabel(groupSummary(request), "volunteer-card-meta");
@@ -338,7 +333,7 @@ public class AdminRequestsController {
         VBox coordSection = new VBox(5, coordEyebrow, pickupLine, shelterLine, volunteerLine);
         coordSection.getStyleClass().add("admin-card-divider");
 
-        VBox card = new VBox(8, badgeRow, titleRow, supportLabel, groupLabel, descriptionLabel, coordSection);
+        VBox card = new VBox(8, badgeRow, familyLabel, supportLabel, groupLabel, descriptionLabel, coordSection);
         card.getStyleClass().add("admin-request-card");
         card.setMinWidth(0);
         card.setMaxWidth(Double.MAX_VALUE);
@@ -394,7 +389,7 @@ public class AdminRequestsController {
         button.setMaxWidth(Double.MAX_VALUE);
         button.setMinWidth(0);
         button.getStyleClass().add("admin-remove-button");
-        button.setAccessibleText("Remove request " + RequestDisplayController.id(request));
+        button.setAccessibleText("Remove request for " + familyDisplayName(request));
         button.setOnAction(event -> handleRemoveRequest(request));
         return button;
     }
@@ -443,7 +438,7 @@ public class AdminRequestsController {
             confirm.initOwner(requestsBox.getScene().getWindow());
         }
         confirm.setTitle("KTPeach");
-        confirm.setHeaderText("Remove request #" + RequestDisplayController.id(request) + "?");
+        confirm.setHeaderText("Remove request for " + familyDisplayName(request) + "?");
         confirm.setContentText("This removes the request from the system for "
                 + familyDisplayName(request) + ". This cannot be undone.");
         confirm.getDialogPane().setMinHeight(Region.USE_PREF_SIZE);
@@ -456,7 +451,7 @@ public class AdminRequestsController {
         try {
             system.removeRequest(system.getCurrentUser(), request);
             refreshInternal(false);
-            showFeedback("Removed request #" + RequestDisplayController.id(request) + ".", false);
+            showFeedback("Removed request for " + familyDisplayName(request) + ".", false);
         } catch (IllegalArgumentException e) {
             refreshInternal(false);
             showFeedback(e.getMessage(), true);

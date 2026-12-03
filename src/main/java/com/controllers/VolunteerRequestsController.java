@@ -325,7 +325,7 @@ public class VolunteerRequestsController {
         Label urgencyPill = createUrgencyPill(request);
         HBox badgeRow = createBadgeRow(statusPill, urgencyPill);
 
-        HBox titleRow = createTitleRow(request);
+        Label titleLabel = createWrappingLabel(familyDisplayName(request), "volunteer-card-title");
         Label support = createWrappingLabel(supportNeededTitle(request), "volunteer-card-support");
         Label meta = createWrappingLabel(groupAndCitySummary(request), "volunteer-card-meta");
 
@@ -340,7 +340,7 @@ public class VolunteerRequestsController {
         String actionText = active ? "Open assignment  →" : "View details  →";
         Label actionLink = createLabel(actionText, "volunteer-view-link");
 
-        VBox content = new VBox(8, badgeRow, titleRow, support, meta, destinationLabel, actionLink);
+        VBox content = new VBox(8, badgeRow, titleLabel, support, meta, destinationLabel, actionLink);
         Button card = createCardButton(content,
                 familyDisplayName(request) + ". " + badgeText + ". " + supportNeededTitle(request) + ".");
         card.setOnAction(event -> {
@@ -370,7 +370,7 @@ public class VolunteerRequestsController {
         Label urgencyPill = createUrgencyPill(request);
         HBox badgeRow = createBadgeRow(badge, urgencyPill);
 
-        HBox titleRow = createTitleRow(request);
+        Label titleLabel = createWrappingLabel(familyDisplayName(request), "volunteer-card-title");
         Label support = createWrappingLabel(supportNeededTitle(request), "volunteer-card-support");
         Label meta = createWrappingLabel(groupAndCitySummary(request), "volunteer-card-meta");
         Label actionLink = createLabel("View request  →", "volunteer-view-link");
@@ -380,9 +380,9 @@ public class VolunteerRequestsController {
             Label explanationLabel = createWrappingLabel(explanation, "volunteer-explanation-text");
             VBox explanationBox = new VBox(explanationLabel);
             explanationBox.getStyleClass().add("volunteer-explanation-box");
-            content = new VBox(8, badgeRow, titleRow, support, meta, explanationBox, actionLink);
+            content = new VBox(8, badgeRow, titleLabel, support, meta, explanationBox, actionLink);
         } else {
-            content = new VBox(8, badgeRow, titleRow, support, meta, actionLink);
+            content = new VBox(8, badgeRow, titleLabel, support, meta, actionLink);
         }
 
         Button card = createCardButton(content,
@@ -510,16 +510,6 @@ public class VolunteerRequestsController {
         HBox row = new HBox(8, leftBadge, spacer, rightBadge);
         row.setAlignment(Pos.CENTER_LEFT);
         row.setFillHeight(false);
-        return row;
-    }
-
-    private HBox createTitleRow(HelpRequest request) {
-        Label familyLabel = createWrappingLabel(familyDisplayName(request), "volunteer-card-title");
-        Label refLabel = createLabel("#" + RequestDisplayController.id(request), "requests-card-reference");
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
-        HBox row = new HBox(8, familyLabel, spacer, refLabel);
-        row.setAlignment(Pos.BASELINE_LEFT);
         return row;
     }
 
