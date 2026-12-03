@@ -8,21 +8,23 @@
         <URL value="@styles.css"/>
     </stylesheets>
     <top>
-        <VBox spacing="12" styleClass="home-header, map-header">
-            <HBox spacing="10" alignment="CENTER_LEFT">
+        <VBox styleClass="page-header">
+            <HBox styleClass="header-brand-row">
+                <StackPane styleClass="brand-icon">
+                    <SVGPath content="M 2 10 L 12 2 L 22 10 M 5 8 L 5 22 H 10 V 14 H 14 V 22 H 19 V 8"
+                             styleClass="icon"/>
+                </StackPane>
+                <VBox HBox.hgrow="ALWAYS" styleClass="brand-lockup">
+                    <Label text="KTPeach" styleClass="brand-name"/>
+                    <Label text="HURRICANE RELIEF" styleClass="brand-tagline"/>
+                </VBox>
                 <Button fx:id="mapBackButton" onAction="#goBack" styleClass="map-back-button" accessibleText="Go back">
                     <graphic><SVGPath content="M 19 12 L 5 12 M 11 6 L 5 12 L 11 18" styleClass="back-arrow-icon"/></graphic>
                 </Button>
-                <VBox spacing="5">
-                    <Label text="Your way to shelter" styleClass="map-page-title"/>
-                    <Label text="A safe place, a clear route." wrapText="true" styleClass="muted"/>
-                </VBox>
             </HBox>
-            <VBox spacing="7" styleClass="map-route-card">
-                <Label text="YOUR DESTINATION" styleClass="map-route-eyebrow"/>
-                <Label fx:id="destinationLabel" text="Finding a suitable shelter…" wrapText="true" maxWidth="Infinity" styleClass="map-destination"/>
-                <Label fx:id="originLabel" text="From your request or profile location" wrapText="true" maxWidth="Infinity" styleClass="map-origin"/>
-                <Label fx:id="distanceLabel" text="" visible="false" managed="false" styleClass="map-distance"/>
+            <VBox styleClass="header-copy">
+                <Label text="Your way to shelter" styleClass="header-title"/>
+                <Label text="A safe place, a clear route." styleClass="header-subtitle"/>
             </VBox>
         </VBox>
     </top>
@@ -30,6 +32,20 @@
         <ScrollPane fitToWidth="true" fitToHeight="false" hbarPolicy="NEVER" styleClass="home-scroll">
             <content>
         <VBox spacing="8" styleClass="map-content">
+            <VBox styleClass="map-route-card">
+                <HBox alignment="CENTER_LEFT" spacing="6">
+                    <Label text="YOUR DESTINATION" styleClass="map-route-eyebrow"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Label fx:id="distanceLabel" text="" visible="false" managed="false" styleClass="map-distance"/>
+                </HBox>
+                <Label fx:id="destinationLabel" text="Finding a suitable shelter…" minWidth="0" maxWidth="Infinity"
+                       wrapText="true" styleClass="map-destination">
+                    <tooltip><Tooltip text="${destinationLabel.text}"/></tooltip>
+                </Label>
+                <Label fx:id="originLabel" text="From your request or profile location" wrapText="true" minWidth="0" maxWidth="Infinity" styleClass="map-origin">
+                    <tooltip><Tooltip text="${originLabel.text}"/></tooltip>
+                </Label>
+            </VBox>
             <HBox spacing="10" alignment="CENTER_LEFT" minHeight="-Infinity" styleClass="map-status-card">
                 <ProgressIndicator fx:id="loadingIndicator" minWidth="22" prefWidth="22" maxWidth="22" minHeight="22" prefHeight="22" maxHeight="22"/>
                 <Label fx:id="routeStatusLabel" text="Preparing route…" minWidth="0" minHeight="-Infinity" maxWidth="Infinity" wrapText="true" HBox.hgrow="ALWAYS" styleClass="map-status"/>
