@@ -3,7 +3,11 @@ package com.relief;
 import com.model.HurricaneReliefSystem;
 import com.model.User;
 import java.io.IOException;
+import java.util.EnumMap;
 import java.util.Locale;
+import java.util.Map;
+import javafx.event.ActionEvent;
+import javafx.event.EventHandler;
 import javafx.geometry.Pos;
 import javafx.geometry.Side;
 import javafx.scene.Node;
@@ -18,15 +22,16 @@ import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.SVGPath;
 
 final class GlobalNavigation {
     private enum Item {
-        HOME("Home", "M 2 10 L 12 2 L 22 10 M 5 8 V 22 H 10 V 14 H 14 V 22 H 19 V 8"),
-        REQUESTS("Requests", "M 6 2 H 16 L 20 6 V 22 H 6 Z M 9 9 H 17 M 9 13 H 17 M 9 17 H 15"),
-        SHELTERS("Shelters", "M 2 10 L 12 2 L 22 10 M 5 8 V 22 H 10 V 14 H 14 V 22 H 19 V 8"),
-        PROFILE("Profile", "M 16 6 A 4 4 0 1 1 8 6 A 4 4 0 1 1 16 6 M 4 22 V 19 C 4 13 20 13 20 19 V 22");
+        HOME("Home", "M 1 7 L 8 1 L 15 7 M 3 5 V 15 H 6 V 9 H 10 V 15 H 13 V 5"),
+        REQUESTS("Requests", "M 3 1 H 10 L 13 4 V 15 H 3 Z M 5 6 H 11 M 5 9 H 11 M 5 12 H 9"),
+        SHELTERS("Shelters", "M 1 7 L 8 1 L 15 7 M 3 5 V 15 H 6 V 9 H 10 V 15 H 13 V 5"),
+        PROFILE("Profile", "M 11 4 A 3 3 0 1 1 5 4 A 3 3 0 1 1 11 4 M 2 15 V 13 C 2 8 14 8 14 13 V 15");
 
         final String label;
         final String icon;
@@ -49,53 +54,60 @@ final class GlobalNavigation {
         addAvatar(page, screen, user);
         Node footer = screen.getBottom();
         HBox bar;
-        // Keep the existing FXML bars, including their screen-specific Map actions.
+        Map<Item, EventHandler<ActionEvent>> reselectActions = new EnumMap<>(Item.class);
         if (footer instanceof HBox && footer.getStyleClass().contains("bottom-nav")) {
             bar = (HBox) footer;
+            HBox accessories = new HBox();
+            for (Node child : bar.getChildren()) {
+                for (Item item : Item.values()) {
+                    if (child instanceof Button && item.label.equals(child.getAccessibleText())
+                            && page.equals(destination(item))) {
+                        reselectActions.put(item, ((Button) child).getOnAction());
+                    }
+                }
+            }
+            bar.getChildren().removeIf(child -> !child.getStyleClass().contains("map-nav-button"));
+            if (!bar.getChildren().isEmpty()) {
+                accessories.getChildren().setAll(bar.getChildren());
+                accessories.getStyleClass().add("navigation-accessories");
+                screen.setBottom(null);
+                screen.setBottom(new VBox(accessories, bar));
+            }
+            bar.getStyleClass().remove("map-bottom-nav");
         } else {
-            bar = new HBox(8);
-            bar.setAlignment(Pos.CENTER);
-            bar.setFillHeight(false);
+            bar = new HBox();
             bar.getStyleClass().add("bottom-nav");
+            screen.setBottom(null);
             screen.setBottom(footer == null ? bar : new VBox(footer, bar));
         }
 
+        Item selected = section(page);
         for (Item item : Item.values()) {
-            Button button = bar.getChildren().stream()
-                    .filter(Button.class::isInstance)
-                    .map(Button.class::cast)
-                    .filter(candidate -> item.label.equals(candidate.getAccessibleText()))
-                    .findFirst().orElse(null);
-            if (button == null) {
-                button = createButton(item);
-                bar.getChildren().add(button);
-            }
-            button.getStyleClass().remove("nav-selected");
-            if (item == section(page)) {
+            Button button = createButton(item);
+            if (item == selected) {
                 button.getStyleClass().add("nav-selected");
             }
-            // Existing same-screen refresh actions keep their current behavior.
-            if (!page.equals(destination(item)) || button.getOnAction() == null) {
-                button.setOnAction(event -> navigate(item, page, screen));
-            }
+            EventHandler<ActionEvent> reselect = reselectActions.get(item);
+            button.setOnAction(reselect == null ? event -> navigate(item, page, screen) : reselect);
+            bar.getChildren().add(button);
         }
     }
 
     private static Button createButton(Item item) {
         SVGPath icon = new SVGPath();
         icon.setContent(item.icon);
-        icon.getStyleClass().add("icon");
+        icon.getStyleClass().add("nav-icon");
+        StackPane iconSlot = new StackPane(icon);
+        iconSlot.getStyleClass().add("nav-icon-slot");
         Label label = new Label(item.label);
         label.getStyleClass().add("nav-label");
-        VBox graphic = new VBox(5, icon, label);
-        graphic.setAlignment(Pos.CENTER);
+        VBox graphic = new VBox(iconSlot, label);
+        graphic.getStyleClass().add("nav-graphic");
         Button button = new Button();
         button.setGraphic(graphic);
         button.setAccessibleText(item.label);
         button.getStyleClass().add("nav-button");
-        button.setMinSize(0, 44);
-        button.setPrefSize(0, 44);
-        button.setMaxSize(Double.MAX_VALUE, 44);
+        button.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(button, Priority.ALWAYS);
         return button;
     }
@@ -199,6 +211,7 @@ final class GlobalNavigation {
                 return Item.REQUESTS;
             case "shelters":
             case "shelter-details":
+            case "map":
                 return Item.SHELTERS;
             case "profile":
                 return Item.PROFILE;
