@@ -15,8 +15,13 @@ import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 
+/**
+ * Controller for the shelter details screen ({@code shelter-details.fxml}).
+ * Displays shelter availability, distance from the search location when available,
+ * resources, and selection or direction actions.
+ */
 public class ShelterDetailsController {
-    @FXML private Label openStatusLabel, shelterNameLabel, addressLabel, capacityLabel, groupLabel;
+    @FXML private Label openStatusLabel, shelterNameLabel, addressLabel, distanceLabel, capacityLabel, groupLabel;
     @FXML private Label petPolicyLabel, medicalStaffLabel, resourcesLabel, feedbackLabel;
     @FXML private Label availabilityNote;
     @FXML private Button profileButton, directionsButton, selectButton, exportButton;
@@ -44,6 +49,16 @@ public class ShelterDetailsController {
                 : shelter.getAvailableSpaces() <= 0 ? "Currently full" : "Open for arrivals");
         shelterNameLabel.setText(shelter.getName());
         addressLabel.setText(address(shelter.getLocation()));
+        Double distanceMiles = system.getCachedShelterDistanceMiles(shelter);
+        if (distanceMiles != null && Double.isFinite(distanceMiles) && distanceMiles >= 0) {
+            distanceLabel.setText(String.format(Locale.US, "%.1f mi driving from your search location", distanceMiles));
+            distanceLabel.setVisible(true);
+            distanceLabel.setManaged(true);
+        } else {
+            distanceLabel.setText("");
+            distanceLabel.setVisible(false);
+            distanceLabel.setManaged(false);
+        }
         capacityLabel.setText(String.valueOf(Math.max(0, shelter.getAvailableSpaces())));
         int group = system.getShelterGroupSize();
         groupLabel.setText((shelter.getAvailableSpaces() >= group ? "Capacity for your group of "
@@ -74,6 +89,7 @@ public class ShelterDetailsController {
         DetailsTextExporter.save(exportButton.getScene().getWindow(), "Shelter confirmation", "shelter-confirmation.txt",
                 field("Shelter", shelterNameLabel.getText()),
                 field("Address", addressLabel.getText()),
+                field("Distance", distanceLabel.getText()),
                 field("Status", openStatusLabel.getText()),
                 field("Selection", selectedForRequest
                         ? "Selected for request #" + RequestDisplayController.id(request)
