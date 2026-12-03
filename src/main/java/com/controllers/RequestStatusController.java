@@ -6,6 +6,10 @@ import com.relief.App;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
+/**
+ * @author KTPeach
+ * Displays the status, progress timeline, and actions for a resident's help request.
+ */
 public class RequestStatusController {
     @FXML private Label requestReferenceLabel, statusLabel, statusMessageLabel, descriptionLabel;
     @FXML private Label groupLabel, urgencyLabel, supportLabel, petLabel, locationLabel, feedbackLabel;
@@ -63,7 +67,7 @@ public class RequestStatusController {
     @FXML private void keepRequest() { confirmBox.setVisible(false); confirmBox.setManaged(false); }
     @FXML private void confirmCancel() {
         if (request == null) return;
-        try { HurricaneReliefSystem.getInstance().cancelOwnRequest(request.getRequestID()); navigate("request-status"); }
+        try { HurricaneReliefSystem.getInstance().cancelOwnRequest(request.getRequestID()); navigate("requests"); }
         catch (IllegalArgumentException e) { showFeedback(e.getMessage()); }
         catch (IOException e) { showFeedback("Cancellation could not be saved. Your request is unchanged."); }
     }
