@@ -48,7 +48,9 @@
                             <PasswordField fx:id="txt_password" promptText="Create a password" styleClass="auth-field" onAction="#signup"/>
                             <TextField fx:id="txt_visiblePassword" promptText="Create a password" styleClass="auth-field" onAction="#signup" visible="false" managed="false"/>
                         </StackPane>
-                        <CheckBox fx:id="showPasswordCheckBox" text="Show password"/>
+                        <CheckBox fx:id="showPasswordCheckBox"
+                            text="Show password"
+                            styleClass="show-password"/>
                         <Label text="Use at least 8 characters." styleClass="auth-hint"/>
                     </VBox>
                     <VBox spacing="3" styleClass="auth-terms">
