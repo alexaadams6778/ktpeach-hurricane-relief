@@ -82,8 +82,8 @@
     -fx-background-color: white;
     -fx-border-color: #d7e1da transparent transparent transparent;
     -fx-border-width: 1 0 0 0;
-    -fx-padding: 5 12 6 12;
-    -fx-spacing: 8;
+    -fx-padding: 5 4 6 4;
+    -fx-spacing: 4;
 }
 .bottom-nav .nav-button {
     -fx-background-color: transparent;
@@ -100,6 +100,7 @@
     -fx-alignment: center;
     -fx-spacing: 4;
     -fx-min-width: 62;
+    -fx-max-width: 62;
     -fx-min-height: 44;
     -fx-background-radius: 12;
 }
@@ -115,12 +116,6 @@
 }
 .nav-label { -fx-text-fill: #687f78; -fx-font-size: 10px; -fx-font-weight: normal; }
 .nav-selected .nav-label { -fx-text-fill: #18564c; -fx-font-weight: bold; }
-
-.navigation-accessories {
-    -fx-alignment: center-right;
-    -fx-background-color: #f7f9f5;
-    -fx-padding: 4 12;
-}
 
 .home-root { -fx-background-color: #f7f9f5; }
 
@@ -611,40 +606,28 @@
 .shelter-root .shelter-feedback { -fx-font-size: 12px; -fx-text-fill: #17574d; }
 .shelter-root .shelter-back { -fx-background-color: transparent; -fx-padding: 0 6 0 0; -fx-font-size: 24px; -fx-text-fill: #17574d; }
 
-/* Five-slot resident navigation: larger Map button, aligned nearer the bottom. */
-.map-bottom-nav {
-    -fx-alignment: center;
-    -fx-padding: 4 12 3 12;
-    -fx-spacing: 5;
-}
-.map-nav-button {
+.bottom-nav .map-nav-button {
     -fx-background-color: #17574d;
     -fx-background-radius: 100;
-    -fx-border-color: white;
-    -fx-border-width: 3;
     -fx-border-radius: 100;
-    -fx-padding: 0;
-    -fx-translate-y: 0;
     -fx-content-display: graphic-only;
-    -fx-effect: dropshadow(gaussian, rgba(23, 63, 57, 0.18), 8, 0, 0, 2);
+    -fx-padding: 0;
+    -fx-min-width: 46;
+    -fx-pref-width: 46;
+    -fx-max-width: 46;
+    -fx-min-height: 46;
+    -fx-pref-height: 46;
+    -fx-max-height: 46;
 }
-.map-nav-button:hover { -fx-background-color: #12483f; }
-.map-nav-button:focused { -fx-border-color: #f8c7ab; }
-.map-nav-icon {
-    -fx-fill: transparent;
-    -fx-stroke: #f8c7ab;
-    -fx-stroke-width: 1.6;
-    -fx-stroke-line-cap: round;
-    -fx-stroke-line-join: round;
-    -fx-scale-x: 0.9;
-    -fx-scale-y: 0.9;
-}
-.map-nav-label { -fx-text-fill: white; -fx-font-size: 9px; -fx-font-weight: bold; }
-.map-nav-selected { -fx-background-color: #f8c7ab; }
-.map-nav-selected:hover { -fx-background-color: #f3b998; }
-.map-nav-selected:focused { -fx-border-color: #17574d; }
-.map-nav-selected .map-nav-icon { -fx-stroke: #17574d; }
-.map-nav-selected .map-nav-label { -fx-text-fill: #17574d; }
+.bottom-nav .map-nav-button:hover { -fx-background-color: #12483f; }
+.bottom-nav .map-nav-button:focused { -fx-border-color: #f8c7ab; }
+.map-nav-button .nav-graphic { -fx-min-width: 0; -fx-max-width: 44; -fx-spacing: 1; }
+.map-nav-button .nav-icon { -fx-stroke: #f8c7ab; }
+.map-nav-button .nav-label { -fx-text-fill: white; -fx-font-weight: bold; }
+.bottom-nav .map-nav-button.map-nav-selected { -fx-background-color: #f8c7ab; }
+.bottom-nav .map-nav-selected:focused { -fx-border-color: #17574d; }
+.map-nav-selected .nav-icon { -fx-stroke: #17574d; }
+.map-nav-selected .nav-label { -fx-text-fill: #17574d; }
 
 /* Map page: peach header, destination card and a clear map/action hierarchy. */
 .map-header { -fx-padding: 14 18 16 18; }

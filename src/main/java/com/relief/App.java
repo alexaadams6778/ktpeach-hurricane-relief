@@ -27,7 +27,7 @@ public class App extends Application {
 
     @Override
     public void start(Stage stage) throws IOException {
-        scene = new Scene(loadFXML("signup"), 375, 780);
+        scene = new Scene(loadFXML("signup", false), 375, 780);
         stage.setTitle("KTPeach — Hurricane Relief");
         stage.setMinWidth(375);
         stage.setMinHeight(620);
@@ -42,11 +42,15 @@ public class App extends Application {
      * @throws IOException if the FXML file cannot be loaded
      */
     public static void setRoot(String fxml) throws IOException {
-        scene.setRoot(loadFXML(fxml));
+        setRoot(fxml, false);
+    }
+
+    static void setRoot(String fxml, boolean showDashboardRequests) throws IOException {
+        scene.setRoot(loadFXML(fxml, showDashboardRequests));
     }
 
     static void returnToLogin(Runnable endSession) throws IOException {
-        Parent login = loadFXML("login");
+        Parent login = loadFXML("login", false);
         try {
             endSession.run();
         } finally {
@@ -99,7 +103,7 @@ public class App extends Application {
         mapOwner = user == null ? null : user.getUserID();
         mapDestination = destination;
         mapReturnPage = "shelter-details".equals(returnPage) || "shelters".equals(returnPage)
-                || "requests".equals(returnPage) || "volunteer-home".equals(returnPage)
+                || "requests".equals(returnPage) || "profile".equals(returnPage) || "volunteer-home".equals(returnPage)
                 || "admin-home".equals(returnPage)
                 ? returnPage : getHomePage();
         setRoot("map");
@@ -125,11 +129,11 @@ public class App extends Application {
         return user != null && user.getUserID().equals(mapOwner) ? mapReturnPage : getHomePage();
     }
 
-    private static Parent loadFXML(String fxml) throws IOException {
+    private static Parent loadFXML(String fxml, boolean showDashboardRequests) throws IOException {
         FXMLLoader fxmlLoader = new FXMLLoader(App.class.getResource(fxml + ".fxml"));
         Parent root = fxmlLoader.load();
         if (root instanceof BorderPane) {
-            GlobalNavigation.install(fxml, (BorderPane) root);
+            GlobalNavigation.install(fxml, (BorderPane) root, showDashboardRequests);
         }
         return root;
     }

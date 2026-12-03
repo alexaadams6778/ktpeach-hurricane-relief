@@ -3,9 +3,8 @@ package com.relief;
 import com.model.HurricaneReliefSystem;
 import com.model.User;
 import java.io.IOException;
-import java.util.EnumMap;
 import java.util.Locale;
-import java.util.Map;
+import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.event.EventHandler;
 import javafx.geometry.Pos;
@@ -17,6 +16,7 @@ import javafx.scene.control.ContextMenu;
 import javafx.scene.control.CustomMenuItem;
 import javafx.scene.control.Label;
 import javafx.scene.control.MenuItem;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
@@ -45,35 +45,29 @@ final class GlobalNavigation {
     private GlobalNavigation() {
     }
 
-    static void install(String page, BorderPane screen) {
+    static void install(String page, BorderPane screen, boolean showDashboardRequests) {
         User user = HurricaneReliefSystem.getInstance().getCurrentUser();
         if (user == null || "login".equals(page) || "signup".equals(page)) {
             return;
         }
 
         addAvatar(page, screen, user);
+        Item selected = showDashboardRequests ? Item.REQUESTS : section(page);
         Node footer = screen.getBottom();
         HBox bar;
-        Map<Item, EventHandler<ActionEvent>> reselectActions = new EnumMap<>(Item.class);
+        Button mapButton = null;
+        EventHandler<ActionEvent> reselectAction = null;
         if (footer instanceof HBox && footer.getStyleClass().contains("bottom-nav")) {
             bar = (HBox) footer;
-            HBox accessories = new HBox();
-            for (Node child : bar.getChildren()) {
-                for (Item item : Item.values()) {
-                    if (child instanceof Button && item.label.equals(child.getAccessibleText())
-                            && page.equals(destination(item))) {
-                        reselectActions.put(item, ((Button) child).getOnAction());
-                    }
-                }
+            if (selected != null) {
+                reselectAction = bar.getChildren().stream()
+                        .filter(Button.class::isInstance)
+                        .map(Button.class::cast)
+                        .filter(button -> selected.label.equals(button.getAccessibleText()))
+                        .findFirst().map(Button::getOnAction).orElse(null);
             }
-            bar.getChildren().removeIf(child -> !child.getStyleClass().contains("map-nav-button"));
-            if (!bar.getChildren().isEmpty()) {
-                accessories.getChildren().setAll(bar.getChildren());
-                accessories.getStyleClass().add("navigation-accessories");
-                screen.setBottom(null);
-                screen.setBottom(new VBox(accessories, bar));
-            }
-            bar.getStyleClass().remove("map-bottom-nav");
+            mapButton = (Button) bar.lookup(".map-nav-button");
+            bar.getChildren().clear();
         } else {
             bar = new HBox();
             bar.getStyleClass().add("bottom-nav");
@@ -81,35 +75,69 @@ final class GlobalNavigation {
             screen.setBottom(footer == null ? bar : new VBox(footer, bar));
         }
 
-        Item selected = section(page);
+        bar.setFillHeight(false);
         for (Item item : Item.values()) {
+            if (item == Item.SHELTERS && mapButton != null) {
+                mapButton.setGraphic(createGraphic("Map",
+                        "M 1 3 L 6 1 L 10 3 L 15 1 V 13 L 10 15 L 6 13 L 1 15 Z M 6 1 V 13 M 10 3 V 15"));
+                if ("map".equals(page)) {
+                    mapButton.getStyleClass().add("map-nav-selected");
+                }
+                bar.getChildren().add(mapButton);
+            }
             Button button = createButton(item);
             if (item == selected) {
                 button.getStyleClass().add("nav-selected");
             }
-            EventHandler<ActionEvent> reselect = reselectActions.get(item);
-            button.setOnAction(reselect == null ? event -> navigate(item, page, screen) : reselect);
+            button.setOnAction(item == selected && reselectAction != null
+                    ? reselectAction : event -> navigate(item, page, selected, screen));
             bar.getChildren().add(button);
+        }
+        if (showDashboardRequests) {
+            Platform.runLater(() -> scrollToDashboardRequests(screen));
+        }
+    }
+
+    private static void scrollToDashboardRequests(BorderPane screen) {
+        if (screen.getScene() == null || !(screen.getCenter() instanceof ScrollPane)) {
+            return;
+        }
+        ScrollPane scroll = (ScrollPane) screen.getCenter();
+        Node requestSection = scroll.getContent().lookup("#dashboard-requests");
+        if (requestSection == null) {
+            return;
+        }
+        screen.applyCss();
+        screen.layout();
+        Node content = scroll.getContent();
+        double distance = content.getLayoutBounds().getHeight() - scroll.getViewportBounds().getHeight();
+        if (distance > 0) {
+            double sectionY = content.sceneToLocal(requestSection.localToScene(requestSection.getBoundsInLocal())).getMinY();
+            scroll.setVvalue(Math.min(1, sectionY / distance));
         }
     }
 
     private static Button createButton(Item item) {
-        SVGPath icon = new SVGPath();
-        icon.setContent(item.icon);
-        icon.getStyleClass().add("nav-icon");
-        StackPane iconSlot = new StackPane(icon);
-        iconSlot.getStyleClass().add("nav-icon-slot");
-        Label label = new Label(item.label);
-        label.getStyleClass().add("nav-label");
-        VBox graphic = new VBox(iconSlot, label);
-        graphic.getStyleClass().add("nav-graphic");
         Button button = new Button();
-        button.setGraphic(graphic);
+        button.setGraphic(createGraphic(item.label, item.icon));
         button.setAccessibleText(item.label);
         button.getStyleClass().add("nav-button");
         button.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(button, Priority.ALWAYS);
         return button;
+    }
+
+    private static VBox createGraphic(String text, String path) {
+        SVGPath icon = new SVGPath();
+        icon.setContent(path);
+        icon.getStyleClass().add("nav-icon");
+        StackPane iconSlot = new StackPane(icon);
+        iconSlot.getStyleClass().add("nav-icon-slot");
+        Label label = new Label(text);
+        label.getStyleClass().add("nav-label");
+        VBox graphic = new VBox(iconSlot, label);
+        graphic.getStyleClass().add("nav-graphic");
+        return graphic;
     }
 
     private static void addAvatar(String page, BorderPane screen, User user) {
@@ -143,7 +171,7 @@ final class GlobalNavigation {
         menu.getStyleClass().add("account-menu");
         menu.getScene().getRoot().getStylesheets().add(App.class.getResource("styles.css").toExternalForm());
         if (App.hasView("profile")) {
-            addAccountAction(menu, "View Profile", () -> navigate(Item.PROFILE, page, screen));
+            addAccountAction(menu, "View Profile", () -> navigate(Item.PROFILE, page, section(page), screen));
         }
         HurricaneReliefSystem system = HurricaneReliefSystem.getInstance();
         addAccountAction(menu, "Switch account", () -> returnToLogin(system::switchAccount, screen));
@@ -211,7 +239,6 @@ final class GlobalNavigation {
                 return Item.REQUESTS;
             case "shelters":
             case "shelter-details":
-            case "map":
                 return Item.SHELTERS;
             case "profile":
                 return Item.PROFILE;
@@ -250,17 +277,19 @@ final class GlobalNavigation {
         }
     }
 
-    private static void navigate(Item item, String currentPage, BorderPane screen) {
+    private static void navigate(Item item, String currentPage, Item selected, BorderPane screen) {
         String target = destination(item);
         if (!App.hasView(target)) {
             showMessage(Alert.AlertType.INFORMATION, item.label, item.label + " is not available yet.", screen);
             return;
         }
-        if (target.equals(currentPage)) {
+        if (target.equals(currentPage) && item == selected) {
             return;
         }
         try {
-            App.setRoot(target);
+            // Volunteer and manager dashboards already contain their request lists.
+            boolean showDashboardRequests = item == Item.REQUESTS && target.equals(App.getHomePage());
+            App.setRoot(target, showDashboardRequests);
         } catch (IOException e) {
             showMessage(Alert.AlertType.ERROR, item.label, "Could not open " + item.label + ".", screen);
         }

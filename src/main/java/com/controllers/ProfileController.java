@@ -359,6 +359,10 @@ public class ProfileController {
         showView(profileView, "", "");
     }
 
+    @FXML private void showMap() throws IOException {
+        App.openMap(null, "profile");
+    }
+
     @FXML private void goHome() throws IOException {
         App.setRoot("home");
     }
