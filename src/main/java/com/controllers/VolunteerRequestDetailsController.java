@@ -389,6 +389,9 @@ public class VolunteerRequestDetailsController {
      * @return a concise support-needed label
      */
     private String supportNeededTitle(HelpRequest request) {
+        if (!request.getCategories().isEmpty()) {
+            return RequestDisplayController.support(request) + " needed";
+        }
         String skills = "";
         if (request.getNeededSkills() != null && !request.getNeededSkills().isEmpty()) {
             skills = request.getNeededSkills().stream()

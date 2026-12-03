@@ -56,7 +56,8 @@
                         <Label fx:id="requestSummaryLabel" text="No current requests" wrapText="true" styleClass="muted"/>
                         <VBox fx:id="latestRequestCard" spacing="12" visible="false" managed="false" styleClass="latest-request-card">
                             <HBox alignment="CENTER_LEFT" spacing="10">
-                                <Label fx:id="requestCaptionLabel" text="MOST RECENT REQUEST" styleClass="latest-request-caption"/>
+                                <Label fx:id="requestCaptionLabel" text="MOST RECENT REQUEST" minWidth="0"
+                                       wrapText="true" styleClass="latest-request-caption"/>
                                 <Region HBox.hgrow="ALWAYS"/>
                                 <Label fx:id="requestStatusLabel" styleClass="latest-request-status"/>
                             </HBox>

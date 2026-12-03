@@ -277,7 +277,8 @@ public class HurricaneReliefSystem {
         request.setRequiresMedicalStaff(medical); request.setRequiresCertification(certification);
         if (oldShelter != null && (!oldShelter.isOpen() || oldShelter.getAvailableSpaces() < people
                 || (pets > 0 && !oldShelter.getAllowsPets())
-                || ((medical || skills.contains(Skill.MEDICAL) || skills.contains(Skill.EMT)) && !oldShelter.hasMedicalStaff()))) {
+                || ((medical || request.getNeededSkills().contains(Skill.MEDICAL)
+                || request.getNeededSkills().contains(Skill.EMT)) && !oldShelter.hasMedicalStaff()))) {
             request.setSelectedShelter(null);
         }
         try {
@@ -703,14 +704,14 @@ public class HurricaneReliefSystem {
                               ArrayList<Skill> neededSkills, int numberOfPeople,
                               int numberOfPets, String petInfo, Status status, Urgency urgency) {
         return addRequest(author, description, location, requiresCertification, neededSkills,
-                numberOfPeople, numberOfPets, petInfo, status, urgency, null);
+                numberOfPeople, numberOfPets, petInfo, status, urgency, List.of());
     }
 
     public boolean addRequest(User author, String description, Location location,
                               boolean requiresCertification,
                               ArrayList<Skill> neededSkills, int numberOfPeople,
                               int numberOfPets, String petInfo, Status status, Urgency urgency,
-                              String topic) {
+                              List<RequestCategory> categories) {
         if (author == null || description == null || description.isBlank()
                 || location == null || numberOfPeople < 0 || numberOfPets < 0
                 || status == null || urgency == null) {
@@ -720,7 +721,7 @@ public class HurricaneReliefSystem {
         HelpRequest request = new HelpRequest(author, description, location,
                 requiresCertification, neededSkills, numberOfPeople,
                 numberOfPets, petInfo, status, urgency);
-        request.setTopic(topic);
+        request.setCategories(categories);
 
         if (!requestList.addRequest(request)) {
             return false;
@@ -1005,8 +1006,8 @@ public class HurricaneReliefSystem {
 
         volunteer.acceptRequest(request);
         if (request.getSelectedShelter() == null
-                && request.getNeededSkills() != null
-                && request.getNeededSkills().contains(Skill.TRANSPORTATION)) {
+                && (request.getNeededSkills().contains(Skill.TRANSPORTATION)
+                || request.getCategories().contains(RequestCategory.SHELTER))) {
             Shelter recommended = getRecommendedShelter(request);
             if (recommended != null) {
                 request.setSelectedShelter(recommended);

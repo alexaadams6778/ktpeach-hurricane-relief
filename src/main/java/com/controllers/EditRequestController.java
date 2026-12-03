@@ -15,7 +15,7 @@ public class EditRequestController {
     @FXML private TextField peopleField, petsField, petInfoField, addressField, cityField, stateField, zipField;
     @FXML private TextArea descriptionArea;
     @FXML private CheckBox medicalCheck, certificationCheck;
-    @FXML private VBox form;
+    @FXML private VBox form, topicSection;
     @FXML private Button saveButton;
     private HelpRequest request;
     private final LinkedHashMap<Skill, CheckBox> skills = new LinkedHashMap<>();
@@ -26,14 +26,20 @@ public class EditRequestController {
             statusLabel.setText("This request cannot be edited."); form.setDisable(true); saveButton.setDisable(true); return;
         }
         statusLabel.setText(request.getStatus().label + " · " + RequestDisplayController.stage(request));
+        boolean hasDerivedCategories = !request.getCategories().isEmpty();
+        topicSection.setVisible(!hasDerivedCategories);
+        topicSection.setManaged(!hasDerivedCategories);
         topicBox.getItems().addAll("General support", "Supplies", "Shelter");
         for (Skill skill : Skill.values()) {
             topicBox.getItems().add(skill.label);
+            if (request.getCategories().stream().anyMatch(category -> category.label.equals(skill.label))) {
+                continue;
+            }
             CheckBox check = new CheckBox(skill.label); check.setSelected(request.getNeededSkills().contains(skill)
                     && !skill.label.equals(selectedTopic()));
             skills.put(skill, check); supportOptions.getChildren().add(check);
         }
-        topicBox.setValue(selectedTopic());
+        if (!hasDerivedCategories) topicBox.setValue(selectedTopic());
         for (Urgency urgency : Urgency.values()) urgencyBox.getItems().add(urgency.label);
         urgencyBox.setValue(request.getUrgency() == null ? Urgency.MEDIUM.label : request.getUrgency().label);
         peopleField.setText(Integer.toString(request.getNumberOfPeople())); petsField.setText(Integer.toString(request.getNumberOfPets()));

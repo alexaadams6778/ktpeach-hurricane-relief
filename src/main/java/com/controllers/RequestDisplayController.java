@@ -1,15 +1,19 @@
 package com.controllers;
 import com.model.*;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 /** Shared display wording; the request itself remains in the model. */
 final class RequestDisplayController {
     private RequestDisplayController() { }
     static String id(HelpRequest r) { return r.getRequestID().toString().substring(0, 8).toUpperCase(java.util.Locale.ROOT); }
+    static String categories(HelpRequest r) {
+        return r.getCategories().stream().map(category -> category.label).collect(Collectors.joining(" · "));
+    }
     static String support(HelpRequest r) {
-        String topic = r.getTopic();
-        String text = r.getNeededSkills().stream().map(s -> s.label)
-                .filter(label -> !label.equals(topic)).collect(Collectors.joining(" · "));
-        if (topic != null) text = topic + (text.isEmpty() ? "" : " · " + text);
+        Stream<String> categories = r.getCategories().isEmpty()
+                ? Stream.ofNullable(r.getTopic()) : r.getCategories().stream().map(category -> category.label);
+        String text = Stream.concat(categories, r.getNeededSkills().stream().map(skill -> skill.label))
+                .distinct().collect(Collectors.joining(" · "));
         if (r.requiresMedicalStaff()) text += (text.isEmpty() ? "" : " · ") + "Medical staff";
         if (r.requiresCertification()) text += (text.isEmpty() ? "" : " · ") + "Certified volunteer";
         return text.isEmpty() ? "General support" : text;

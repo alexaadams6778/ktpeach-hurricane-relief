@@ -338,6 +338,9 @@ public class VolunteerHomeController {
      * @return the formatted skill list, or an empty string if none are listed
      */
     private String formatSkills(HelpRequest request) {
+        if (request != null && !request.getCategories().isEmpty()) {
+            return RequestDisplayController.support(request);
+        }
         if (request == null || request.getNeededSkills() == null || request.getNeededSkills().isEmpty()) {
             return "";
         }

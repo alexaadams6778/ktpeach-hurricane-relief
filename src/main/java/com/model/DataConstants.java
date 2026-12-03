@@ -45,6 +45,7 @@ protected static final String REQUEST_FILE_NAME_JSON = "/data/requests.json";
     protected static final String REQUEST_AUTHOR = "author";
     protected static final String REQUEST_DESCRIPTION = "description";
     protected static final String REQUEST_TOPIC = "topic";
+    protected static final String REQUEST_CATEGORIES = "categories";
     protected static final String REQUEST_LOCATION = "location";
     protected static final String REQUEST_REQUIRESCERTIFICATION = "requiresCertification";
     protected static final String REQUEST_NEEDEDSKILLS = "neededSkills";

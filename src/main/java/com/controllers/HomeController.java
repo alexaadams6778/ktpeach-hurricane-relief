@@ -48,8 +48,9 @@ public class HomeController {
         requestSummaryLabel.setManaged(!found);
         if (!found) return;
 
-        String topic = request.getTopic();
-        requestCaptionLabel.setText(topic == null ? "MOST RECENT REQUEST" : "MOST RECENT REQUEST · " + topic);
+        String categories = request.getCategories().isEmpty()
+                ? request.getTopic() : RequestDisplayController.categories(request);
+        requestCaptionLabel.setText(categories == null ? "MOST RECENT REQUEST" : "MOST RECENT REQUEST · " + categories);
         String description = request.getDescription() == null ? ""
                 : request.getDescription().replaceAll("\\s+", " ").trim();
         requestDescriptionLabel.setText(description == null || description.isBlank() ? "Help request"
