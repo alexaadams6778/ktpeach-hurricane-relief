@@ -638,7 +638,7 @@
 .map-route-card {
     -fx-background-color: #17574d;
     -fx-background-radius: 16;
-    -fx-padding: 4 12;
+    -fx-padding: 12;
 }
 .map-route-eyebrow { -fx-text-fill: #f8c7ab; -fx-font-size: 9px; -fx-font-weight: bold; }
 .map-destination { -fx-text-fill: white; -fx-font-size: 12px; -fx-font-weight: bold; }
