@@ -27,7 +27,8 @@ class BottomNavigationConsistencyTest {
             "volunteer-home",
             "volunteer-request-details",
             "volunteer-assignment",
-            "admin-home"
+            "admin-home",
+            "admin-requests"
     );
 
     @Test
@@ -72,6 +73,22 @@ class BottomNavigationConsistencyTest {
             assertEquals("#" + expectedAction, buttons.get(2).getAttribute("onAction"),
                     screen + " Map button onAction");
         }
+    }
+
+    @Test
+    void adminRequestsSelectsRequestsTabInsteadOfHome() throws Exception {
+        Document document;
+        try (InputStream stream = getClass().getResourceAsStream("/com/relief/admin-requests.fxml")) {
+            assertNotNull(stream, "Missing FXML for admin-requests");
+            document = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(stream);
+        }
+
+        Element bottom = firstChildElement(document.getDocumentElement(), "bottom");
+        Element bar = firstChildElement(bottom, "HBox");
+        List<Element> buttons = childElements(bar, "Button");
+
+        assertFalse(hasStyleClass(buttons.get(0), "nav-selected"), "Home must not be selected on admin-requests");
+        assertTrue(hasStyleClass(buttons.get(1), "nav-selected"), "Requests must be selected on admin-requests");
     }
 
     private static void assertSideButton(String screen, Element button, String labelText, String iconPath) {

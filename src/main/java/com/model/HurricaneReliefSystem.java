@@ -794,8 +794,10 @@ public class HurricaneReliefSystem {
      * @return true if the user is a SystemAdmin
      */
     public boolean verifyAdmin(User user) {
-        return user != null && user.getType() != null
-                && user.getType().equalsIgnoreCase("SystemAdmin");
+        return user instanceof SystemAdmin
+                || (user != null && user.getType() != null
+                && (user.getType().equalsIgnoreCase("SystemAdmin")
+                || user.getType().equalsIgnoreCase("Admin")));
     }
 
     /**
@@ -1168,6 +1170,71 @@ public class HurricaneReliefSystem {
     }
 
     /**
+     * Returns all help requests visible on the admin requests screen (newest first)
+     * when the user is a system administrator or shelter manager.
+     *
+     * @param user the signed-in administrator or shelter manager
+     * @return the list of help requests, or an empty list if unauthorized
+     */
+    public ArrayList<HelpRequest> getRequestsForAdmin(User user) {
+        ArrayList<HelpRequest> visible = new ArrayList<HelpRequest>();
+        if (!verifyAdmin(user) && !verifyShelterManager(user)) {
+            return visible;
+        }
+        ArrayList<HelpRequest> all = requestList.getRequests();
+        for (int i = all.size() - 1; i >= 0; i--) {
+            HelpRequest request = all.get(i);
+            if (request != null) {
+                visible.add(request);
+            }
+        }
+        return visible;
+    }
+
+    /**
+     * Removes a help request when the user is a system administrator, releases any
+     * assigned volunteer, and persists the updated request list via {@link DataWriter}.
+     * Rolls back the in-memory removal if saving fails.
+     *
+     * @param user the signed-in user attempting to remove the request
+     * @param request the help request to remove
+     * @throws IOException if persisting the updated request list fails
+     * @throws IllegalArgumentException if the user lacks admin permissions or the request is missing
+     */
+    public void removeRequest(User user, HelpRequest request) throws IOException {
+        if (!verifyAdmin(user)) {
+            throw new IllegalArgumentException("Only system administrators can remove relief requests.");
+        }
+        HelpRequest canonical = resolveRequest(request);
+        if (canonical == null) {
+            throw new IllegalArgumentException("This request is no longer in the system.");
+        }
+        ArrayList<HelpRequest> all = requestList.getRequests();
+        int index = all.indexOf(canonical);
+        if (index < 0) {
+            throw new IllegalArgumentException("This request is no longer in the system.");
+        }
+
+        all.remove(index);
+        try {
+            DataWriter.saveRequestsChecked(all);
+        } catch (IOException e) {
+            all.add(index, canonical);
+            throw e;
+        }
+
+        if (canonical.getAuthor() instanceof Victim) {
+            ((Victim) canonical.getAuthor()).getActiveRequests().remove(canonical);
+        }
+        if (canonical.getAssignedVolunteer() instanceof Volunteer) {
+            ((Volunteer) canonical.getAssignedVolunteer()).releaseRequest(canonical);
+        }
+        if (currentRequest == canonical) {
+            currentRequest = null;
+        }
+    }
+
+    /**
      * Returns the selected shelter for a help request, or the closest matching
      * open shelter meeting the request's group size, pet policy, and medical needs.
      *
@@ -1370,7 +1437,7 @@ public class HurricaneReliefSystem {
     public boolean completeRequest(User user, HelpRequest request) {
         if (user == null || user.getType() == null
                 || (!(user.getType().equalsIgnoreCase("ShelterManager"))
-                && !(user.getType().equalsIgnoreCase("SystemAdmin")))) {
+                && !verifyAdmin(user))) {
             System.out.println(
                     "Only a shelter manager can mark a relief request as complete.");
             return false;
