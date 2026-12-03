@@ -16,7 +16,7 @@ public class HomeController {
     @FXML private Label greetingLabel, requestSummaryLabel;
     @FXML private Button profileButton;
     @FXML private VBox latestRequestCard;
-    @FXML private Label requestStatusLabel, requestDescriptionLabel;
+    @FXML private Label requestStatusLabel, requestDescriptionLabel, requestCaptionLabel;
     @FXML private Label requestPeopleLabel, requestUrgencyLabel, requestLocationLabel;
 
     @FXML
@@ -48,6 +48,9 @@ public class HomeController {
         requestSummaryLabel.setManaged(!found);
         if (!found) return;
 
+        String categories = request.getCategories().isEmpty()
+                ? request.getTopic() : RequestDisplayController.categories(request);
+        requestCaptionLabel.setText(categories == null ? "MOST RECENT REQUEST" : "MOST RECENT REQUEST · " + categories);
         String description = request.getDescription() == null ? ""
                 : request.getDescription().replaceAll("\\s+", " ").trim();
         requestDescriptionLabel.setText(description == null || description.isBlank() ? "Help request"

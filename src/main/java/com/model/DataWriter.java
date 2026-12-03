@@ -285,6 +285,14 @@ public class DataWriter extends DataConstants {
         requestDetails.put(REQUEST_ID, request.getRequestID().toString());
         requestDetails.put(REQUEST_AUTHOR, request.getAuthor().getUserID().toString());
         requestDetails.put(REQUEST_DESCRIPTION, request.getDescription());
+        if (request.getTopic() != null) {
+            requestDetails.put(REQUEST_TOPIC, request.getTopic());
+        }
+        if (!request.getCategories().isEmpty()) {
+            JSONArray categories = new JSONArray();
+            request.getCategories().forEach(category -> categories.add(category.name()));
+            requestDetails.put(REQUEST_CATEGORIES, categories);
+        }
         requestDetails.put(REQUEST_LOCATION, getLocationJSON(request.getLocation()));
         requestDetails.put(REQUEST_REQUIRESCERTIFICATION, request.requiresCertification());
         JSONArray skills = new JSONArray();

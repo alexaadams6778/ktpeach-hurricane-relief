@@ -3,10 +3,12 @@ package com.controllers;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Collectors;
 
 import com.model.HurricaneReliefSystem;
 import com.model.Location;
-import com.model.Skill;
+import com.model.RequestCategory;
 import com.model.Status;
 import com.model.Urgency;
 import com.model.User;
@@ -21,6 +23,7 @@ import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
@@ -56,7 +59,10 @@ public class CreateRequestController {
     private TextArea descriptionArea, accessibilityArea;
 
     @FXML
-    private ToggleGroup topicGroup, urgencyGroup;
+    private ToggleGroup urgencyGroup;
+
+    @FXML
+    private FlowPane supportNeeds;
 
     private int step = 1;
     private int people = 1;
@@ -68,6 +74,14 @@ public class CreateRequestController {
     @FXML
     private void initialize() {
         showStep(1);
+    }
+
+    private List<RequestCategory> selectedCategories() {
+        return RequestCategory.fromSupportNeeds(supportNeeds.getChildren().stream()
+                .map(ToggleButton.class::cast)
+                .filter(ToggleButton::isSelected)
+                .map(ToggleButton::getText)
+                .collect(Collectors.toList()));
     }
 
     /**
@@ -210,10 +224,8 @@ public class CreateRequestController {
      * Builds the request summary displayed before submission.
      */
     private void updateSummary() {
-        String topic = "No topic";
-        if (topicGroup.getSelectedToggle() != null) {
-            topic = ((ToggleButton) topicGroup.getSelectedToggle()).getText();
-        }
+        String categories = selectedCategories().stream()
+                .map(category -> category.label).collect(Collectors.joining(" · "));
 
         String urgency = "No";
         if (urgencyGroup.getSelectedToggle() != null) {
@@ -221,7 +233,7 @@ public class CreateRequestController {
                     .getText();
         }
 
-        String summary = topic + " · " + urgency + " urgency · " + people
+        String summary = categories + " · " + urgency + " urgency · " + people
                 + (people == 1 ? " person" : " people");
 
         if (pets > 0) {
@@ -241,9 +253,9 @@ public class CreateRequestController {
      * @return true when the user can continue
      */
     private boolean isStepOneValid() {
-        if (topicGroup.getSelectedToggle() == null) {
-            showPreview("Choose a topic",
-                    "Select the kind of help you need to continue.");
+        if (selectedCategories().isEmpty()) {
+            showPreview("Choose support",
+                    "Select at least one support need to continue.");
             return false;
         }
 
@@ -279,18 +291,8 @@ public class CreateRequestController {
             return;
         }
 
-        String topic = ((ToggleButton) topicGroup.getSelectedToggle())
-                .getText();
         String urgencyLabel = ((ToggleButton) urgencyGroup.getSelectedToggle())
                 .getText();
-
-        ArrayList<Skill> skills = new ArrayList<Skill>();
-
-        if ("Transportation".equals(topic)) {
-            skills.add(Skill.TRANSPORTATION);
-        } else if ("Medical".equals(topic)) {
-            skills.add(Skill.MEDICAL);
-        }
 
         Location location = system.createLocation(
                 addressField.getText().trim(),
@@ -303,12 +305,13 @@ public class CreateRequestController {
                 descriptionArea.getText().trim(),
                 location,
                 false,
-                skills,
+                new ArrayList<>(),
                 people,
                 pets,
                 petInfoField.getText().trim(),
                 Status.OPEN,
-                Urgency.valueOf(urgencyLabel.toUpperCase()));
+                Urgency.valueOf(urgencyLabel.toUpperCase()),
+                selectedCategories());
 
         if (!saved) {
             showPreview("Request not saved",

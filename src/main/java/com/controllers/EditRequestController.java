@@ -15,7 +15,7 @@ public class EditRequestController {
     @FXML private TextField peopleField, petsField, petInfoField, addressField, cityField, stateField, zipField;
     @FXML private TextArea descriptionArea;
     @FXML private CheckBox medicalCheck, certificationCheck;
-    @FXML private VBox form;
+    @FXML private VBox form, topicSection;
     @FXML private Button saveButton;
     private HelpRequest request;
     private final LinkedHashMap<Skill, CheckBox> skills = new LinkedHashMap<>();
@@ -26,14 +26,20 @@ public class EditRequestController {
             statusLabel.setText("This request cannot be edited."); form.setDisable(true); saveButton.setDisable(true); return;
         }
         statusLabel.setText(request.getStatus().label + " · " + RequestDisplayController.stage(request));
-        topicBox.getItems().add("General support");
+        boolean hasDerivedCategories = !request.getCategories().isEmpty();
+        topicSection.setVisible(!hasDerivedCategories);
+        topicSection.setManaged(!hasDerivedCategories);
+        topicBox.getItems().addAll("General support", "Supplies", "Shelter");
         for (Skill skill : Skill.values()) {
             topicBox.getItems().add(skill.label);
+            if (request.getCategories().stream().anyMatch(category -> category.label.equals(skill.label))) {
+                continue;
+            }
             CheckBox check = new CheckBox(skill.label); check.setSelected(request.getNeededSkills().contains(skill)
-                    && (request.getNeededSkills().isEmpty() || request.getNeededSkills().get(0) != skill));
+                    && !skill.label.equals(selectedTopic()));
             skills.put(skill, check); supportOptions.getChildren().add(check);
         }
-        topicBox.setValue(request.getNeededSkills().isEmpty() ? "General support" : request.getNeededSkills().get(0).label);
+        if (!hasDerivedCategories) topicBox.setValue(selectedTopic());
         for (Urgency urgency : Urgency.values()) urgencyBox.getItems().add(urgency.label);
         urgencyBox.setValue(request.getUrgency() == null ? Urgency.MEDIUM.label : request.getUrgency().label);
         peopleField.setText(Integer.toString(request.getNumberOfPeople())); petsField.setText(Integer.toString(request.getNumberOfPets()));
@@ -42,6 +48,10 @@ public class EditRequestController {
         Location location = request.getLocation();
         if (location != null) { addressField.setText(location.getAddress()); cityField.setText(location.getCity());
             stateField.setText(location.getState()); zipField.setText(location.getZipCode()); }
+    }
+    private String selectedTopic() {
+        if (request.getTopic() != null) return request.getTopic();
+        return request.getNeededSkills().isEmpty() ? "General support" : request.getNeededSkills().get(0).label;
     }
     @FXML private void saveChanges() {
         if (request == null) return;
@@ -55,7 +65,8 @@ public class EditRequestController {
             HurricaneReliefSystem.getInstance().updateOwnRequest(request.getRequestID(), descriptionArea.getText(),
                     new Location(addressField.getText().trim(), cityField.getText().trim(),
                             stateField.getText().trim().toUpperCase(Locale.ROOT), zipField.getText().trim()),
-                    people, pets, petInfoField.getText(), selected, urgency, medicalCheck.isSelected(), certificationCheck.isSelected());
+                    people, pets, petInfoField.getText(), selected, urgency, medicalCheck.isSelected(), certificationCheck.isSelected(),
+                    "General support".equals(topicBox.getValue()) ? null : topicBox.getValue());
         } catch (NumberFormatException e) { showFeedback("People and pets must be whole numbers."); return; }
         catch (IllegalArgumentException e) { showFeedback(e.getMessage()); return; }
         catch (IOException e) { showFeedback("Your changes could not be saved. Please try again."); return; }

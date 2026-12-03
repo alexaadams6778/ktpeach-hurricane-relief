@@ -1,6 +1,7 @@
 package com.model;
 
 import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -14,6 +15,8 @@ public class HelpRequest {
     private UUID requestID;
     private User author;
     private String description;
+    private String topic;
+    private List<RequestCategory> categories = List.of();
     private Location location;
     private boolean requiresCertification;
     private ArrayList<Skill> neededSkills;
@@ -28,6 +31,31 @@ public class HelpRequest {
     private User assignedVolunteer;
     private Shelter selectedShelter;
     private boolean requiresMedicalStaff;
+
+    public String getTopic() {
+        return topic;
+    }
+
+    void setTopic(String topic) {
+        this.topic = topic;
+    }
+
+    public List<RequestCategory> getCategories() {
+        return categories;
+    }
+
+    void setCategories(List<RequestCategory> categories) {
+        this.categories = List.copyOf(categories);
+        addCategorySkills();
+    }
+
+    private void addCategorySkills() {
+        for (RequestCategory category : categories) {
+            if (category.requiredSkill != null && !neededSkills.contains(category.requiredSkill)) {
+                neededSkills.add(category.requiredSkill);
+            }
+        }
+    }
 
     /**
      * Creates a request using an existing ID, such as when loading saved data.
@@ -260,6 +288,7 @@ public class HelpRequest {
 
     public void setNeededSkills(ArrayList<Skill> skills) {
         this.neededSkills = new ArrayList<>(skills);
+        addCategorySkills();
     }
 
     public void setRequiresCertification(boolean required) {
