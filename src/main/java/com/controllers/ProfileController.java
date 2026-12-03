@@ -360,11 +360,15 @@ public class ProfileController {
     }
 
     @FXML private void goHome() throws IOException {
-        App.setRoot("home");
+        App.setRoot(App.getHomePage());
     }
 
     @FXML private void goShelters() throws IOException {
         App.setRoot("shelters");
+    }
+
+    @FXML private void showMap() throws IOException {
+        App.openMap(null, "profile");
     }
 
     @FXML private void showRequests() {

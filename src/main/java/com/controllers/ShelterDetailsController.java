@@ -92,7 +92,7 @@ public class ShelterDetailsController {
                 field("Distance", distanceLabel.getText()),
                 field("Status", openStatusLabel.getText()),
                 field("Selection", selectedForRequest
-                        ? "Selected for request #" + RequestDisplayController.id(request)
+                        ? "Selected for your current request."
                         : "Shelter has not been selected for your current request."),
                 field("Spaces available", capacityLabel.getText()),
                 field("Group capacity", groupLabel.getText()),

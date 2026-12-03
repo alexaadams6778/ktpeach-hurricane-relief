@@ -3,6 +3,8 @@ package com.relief;
 import com.model.HurricaneReliefSystem;
 import com.model.User;
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import javafx.geometry.Pos;
 import javafx.geometry.Side;
@@ -21,7 +23,16 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.SVGPath;
 
+/**
+ * Installs the shared account avatar menu and five-slot bottom navigation bar
+ * across logged-in {@link BorderPane} views.
+ *
+ * @author Nick Juneau
+ */
 final class GlobalNavigation {
+    private static final String MAP_ICON = "M 3 5 L 9 2 L 15 5 L 21 2 L 21 19 L 15 22 L 9 19 L 3 22 Z M 9 2 L 9 19 M 15 5 L 15 22";
+    private static final String MAP_ACCESSIBLE_TEXT = "Map to your selected or suggested shelter";
+
     private enum Item {
         HOME("Home", "M 2 10 L 12 2 L 22 10 M 5 8 V 22 H 10 V 14 H 14 V 22 H 19 V 8"),
         REQUESTS("Requests", "M 6 2 H 16 L 20 6 V 22 H 6 Z M 9 9 H 17 M 9 13 H 17 M 9 17 H 15"),
@@ -49,18 +60,25 @@ final class GlobalNavigation {
         addAvatar(page, screen, user);
         Node footer = screen.getBottom();
         HBox bar;
-        // Keep the existing FXML bars, including their screen-specific Map actions.
+        // Keep existing FXML bottom bars (and fx:id references) while ensuring the 5-slot Map layout.
         if (footer instanceof HBox && footer.getStyleClass().contains("bottom-nav")) {
             bar = (HBox) footer;
         } else {
             bar = new HBox(8);
-            bar.setAlignment(Pos.CENTER);
-            bar.setFillHeight(false);
             bar.getStyleClass().add("bottom-nav");
             screen.setBottom(footer == null ? bar : new VBox(footer, bar));
         }
+        bar.setAlignment(Pos.CENTER);
+        bar.setFillHeight(false);
+        if (!bar.getStyleClass().contains("map-bottom-nav")) {
+            bar.getStyleClass().add("map-bottom-nav");
+        }
 
+        List<Node> ordered = new ArrayList<>(5);
         for (Item item : Item.values()) {
+            if (item == Item.SHELTERS) {
+                ordered.add(configureMapButton(bar, page, screen));
+            }
             Button button = bar.getChildren().stream()
                     .filter(Button.class::isInstance)
                     .map(Button.class::cast)
@@ -68,7 +86,6 @@ final class GlobalNavigation {
                     .findFirst().orElse(null);
             if (button == null) {
                 button = createButton(item);
-                bar.getChildren().add(button);
             }
             button.getStyleClass().remove("nav-selected");
             if (item == section(page)) {
@@ -78,7 +95,48 @@ final class GlobalNavigation {
             if (!page.equals(destination(item)) || button.getOnAction() == null) {
                 button.setOnAction(event -> navigate(item, page, screen));
             }
+            ordered.add(button);
         }
+        if (!bar.getChildren().equals(ordered)) {
+            bar.getChildren().setAll(ordered);
+        }
+    }
+
+    private static Button configureMapButton(HBox bar, String page, BorderPane screen) {
+        Button mapButton = bar.getChildren().stream()
+                .filter(Button.class::isInstance)
+                .map(Button.class::cast)
+                .filter(candidate -> candidate.getStyleClass().contains("map-nav-button"))
+                .findFirst().orElse(null);
+        if (mapButton == null) {
+            mapButton = createMapButton();
+        }
+        mapButton.getStyleClass().remove("map-nav-selected");
+        if ("map".equals(page)) {
+            mapButton.getStyleClass().add("map-nav-selected");
+        }
+        if (!"map".equals(page) || mapButton.getOnAction() == null) {
+            mapButton.setOnAction(event -> openMap(page, screen));
+        }
+        return mapButton;
+    }
+
+    private static Button createMapButton() {
+        SVGPath icon = new SVGPath();
+        icon.setContent(MAP_ICON);
+        icon.getStyleClass().add("map-nav-icon");
+        Label label = new Label("Map");
+        label.getStyleClass().add("map-nav-label");
+        VBox graphic = new VBox(2, icon, label);
+        graphic.setAlignment(Pos.CENTER);
+        Button button = new Button();
+        button.setGraphic(graphic);
+        button.setAccessibleText(MAP_ACCESSIBLE_TEXT);
+        button.getStyleClass().add("map-nav-button");
+        button.setMinSize(64, 64);
+        button.setPrefSize(64, 64);
+        button.setMaxSize(64, 64);
+        return button;
     }
 
     private static Button createButton(Item item) {
@@ -241,15 +299,28 @@ final class GlobalNavigation {
         String target = destination(item);
         if (!App.hasView(target)) {
             showMessage(Alert.AlertType.INFORMATION, item.label, item.label + " is not available yet.", screen);
+            screen.requestFocus();
             return;
         }
         if (target.equals(currentPage)) {
+            if (item != section(currentPage)) {
+                showMessage(Alert.AlertType.INFORMATION, item.label, item.label + " is not available yet.", screen);
+                screen.requestFocus();
+            }
             return;
         }
         try {
             App.setRoot(target);
         } catch (IOException e) {
             showMessage(Alert.AlertType.ERROR, item.label, "Could not open " + item.label + ".", screen);
+        }
+    }
+
+    private static void openMap(String currentPage, BorderPane screen) {
+        try {
+            App.openMap(null, currentPage);
+        } catch (IOException e) {
+            showMessage(Alert.AlertType.ERROR, "Map", "Could not open the map.", screen);
         }
     }
 

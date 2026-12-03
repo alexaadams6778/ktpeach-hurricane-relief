@@ -34,7 +34,7 @@
                     <Label fx:id="statusLabel" maxWidth="Infinity" wrapText="true" styleClass="requests-status-strip"/>
                     <Label fx:id="feedbackLabel" text="" wrapText="true" styleClass="requests-feedback"/>
                     <VBox fx:id="form" spacing="17">
-                        <VBox spacing="7">
+                        <VBox fx:id="topicSection" spacing="7">
                             <Label text="Topic" styleClass="requests-small-heading"/>
                             <ComboBox fx:id="topicBox" maxWidth="Infinity" styleClass="requests-input"/>
                         </VBox>

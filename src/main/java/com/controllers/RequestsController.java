@@ -35,16 +35,15 @@ public class RequestsController {
         description.setMinWidth(0); description.setMaxWidth(Double.MAX_VALUE);
         description.setMinHeight(0); description.setPrefHeight(34); description.setMaxHeight(34);
 
-        Label reference = label("#" + RequestDisplayController.id(request), "requests-card-reference");
         Region footerGap = new Region(); HBox.setHgrow(footerGap, Priority.ALWAYS);
         Button view = new Button(); view.setText("View request  →");
         view.getStyleClass().add("requests-view-button");
-        view.setAccessibleText("View request " + RequestDisplayController.id(request) + ": " + RequestDisplayController.support(request));
+        view.setAccessibleText("View request: " + RequestDisplayController.support(request));
         view.setOnAction(event -> {
             if (HurricaneReliefSystem.getInstance().viewOwnRequest(request.getRequestID())) navigate("request-status");
             else showFeedback("This request is no longer available for your account.");
         });
-        HBox footer = new HBox(8, reference, footerGap, view);
+        HBox footer = new HBox(8, footerGap, view);
         footer.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
         VBox card = new VBox(8, badges, title, description,
                 label(RequestDisplayController.group(request), "requests-meta"), footer);

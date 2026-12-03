@@ -1020,4 +1020,142 @@ public class HurricaneReliefSystemTest {
         assertTrue(system.getIncomingRequestsForManager(null).isEmpty());
         assertTrue(system.getIncomingRequestsForManager(createShelterManager(null)).isEmpty());
     }
+
+    @Test
+    void testVerifyAdminSupportsAdminAndSystemAdminTypes() {
+        SystemAdmin adminType = new SystemAdmin(UUID.randomUUID(), "Admin",
+                "Jordan", "Lee", "jordan.lee", "pw", "jordan@example.com",
+                "843-555-0100", dob, charlestonLocation,
+                new ArrayList<EmergencyContact>(), new ArrayList<String>());
+        SystemAdmin systemAdminType = new SystemAdmin(UUID.randomUUID(), "SystemAdmin",
+                "Pat", "Smith", "pat.smith", "pw", "pat@example.com",
+                "843-555-0101", dob, charlestonLocation,
+                new ArrayList<EmergencyContact>(), new ArrayList<String>());
+
+        assertTrue(system.verifyAdmin(adminType));
+        assertTrue(system.verifyAdmin(systemAdminType));
+        assertFalse(system.verifyAdmin(createVictim("frank")));
+        assertFalse(system.verifyAdmin(createShelterManager(null)));
+        assertFalse(system.verifyAdmin(null));
+    }
+
+    @Test
+    void testGetRequestsForAdminOrdersNewestFirstAndRejectsUnauthorizedUsers() {
+        HelpRequest first = createRequest(createVictim("frank"), charlestonLocation,
+                new ArrayList<Skill>(), Status.OPEN);
+        HelpRequest second = createRequest(createVictim("maya"), charlestonLocation,
+                new ArrayList<Skill>(), Status.IN_PROGRESS);
+        requestList.addRequest(first);
+        requestList.addRequest(second);
+
+        SystemAdmin admin = new SystemAdmin(UUID.randomUUID(), "Admin",
+                "Jordan", "Lee", "jordan.lee", "pw", "jordan@example.com",
+                "843-555-0100", dob, charlestonLocation,
+                new ArrayList<EmergencyContact>(), new ArrayList<String>());
+        ShelterManager manager = createShelterManager(null);
+
+        ArrayList<HelpRequest> adminView = system.getRequestsForAdmin(admin);
+        assertEquals(2, adminView.size());
+        assertSame(second, adminView.get(0));
+        assertSame(first, adminView.get(1));
+
+        ArrayList<HelpRequest> managerView = system.getRequestsForAdmin(manager);
+        assertEquals(2, managerView.size());
+
+        assertTrue(system.getRequestsForAdmin(createVictim("frank")).isEmpty());
+        assertTrue(system.getRequestsForAdmin(createVolunteer("rosa")).isEmpty());
+        assertTrue(system.getRequestsForAdmin(null).isEmpty());
+    }
+
+    @Test
+    void testRemoveRequestByAdminPersistsAndReleasesVolunteer() throws IOException {
+        SystemAdmin admin = new SystemAdmin(UUID.randomUUID(), "Admin",
+                "Jordan", "Lee", "jordan.lee", "pw", "jordan@example.com",
+                "843-555-0100", dob, charlestonLocation,
+                new ArrayList<EmergencyContact>(), new ArrayList<String>());
+        Victim victim = createVictim("frank");
+        Volunteer volunteer = createVolunteer("rosa");
+        ArrayList<Skill> skills = new ArrayList<Skill>();
+        skills.add(Skill.TRANSPORTATION);
+        HelpRequest request = createRequest(victim, charlestonLocation, skills, Status.OPEN);
+        victim.addActiveRequest(request);
+        requestList.addRequest(request);
+        assertTrue(system.volunteer(volunteer, request));
+        assertFalse(volunteer.isAvailable());
+
+        system.removeRequest(admin, request);
+
+        assertFalse(requestList.getRequests().contains(request));
+        assertFalse(victim.getActiveRequests().contains(request));
+        assertTrue(volunteer.isAvailable());
+        assertNull(system.getCurrentRequest());
+        mockedDataWriter.verify(() -> DataWriter.saveRequestsChecked(requestList.getRequests()));
+    }
+
+    @Test
+    void testRemoveRequestRollsBackOnPersistenceFailureAndRejectsNonAdmin() {
+        SystemAdmin admin = new SystemAdmin(UUID.randomUUID(), "Admin",
+                "Jordan", "Lee", "jordan.lee", "pw", "jordan@example.com",
+                "843-555-0100", dob, charlestonLocation,
+                new ArrayList<EmergencyContact>(), new ArrayList<String>());
+        ShelterManager manager = createShelterManager(null);
+        HelpRequest request = createRequest(createVictim("frank"), charlestonLocation,
+                new ArrayList<Skill>(), Status.OPEN);
+        requestList.addRequest(request);
+
+        assertThrows(IllegalArgumentException.class, () -> system.removeRequest(manager, request));
+        assertTrue(requestList.getRequests().contains(request));
+
+        mockedDataWriter.when(() -> DataWriter.saveRequestsChecked(any()))
+                .thenThrow(new IOException("disk full"));
+
+        assertThrows(IOException.class, () -> system.removeRequest(admin, request));
+        assertTrue(requestList.getRequests().contains(request));
+    }
+
+    @Test
+    void testGetRequestsForVolunteerOrdersActiveFirstThenPastAndHandlesNull() {
+        Volunteer rosa = createVolunteer("rosa");
+        Volunteer other = createVolunteer("colby");
+        Victim frank = createVictim("frank");
+
+        HelpRequest pastFirst = createRequest(frank, charlestonLocation,
+                new ArrayList<Skill>(), Status.COMPLETE);
+        pastFirst.setAssignedVolunteer(rosa);
+
+        HelpRequest activeOld = createRequest(frank, charlestonLocation,
+                new ArrayList<Skill>(), Status.ASSIGNED);
+        activeOld.setAssignedVolunteer(rosa);
+
+        HelpRequest pastSecond = createRequest(frank, charlestonLocation,
+                new ArrayList<Skill>(), Status.COMPLETE);
+        pastSecond.setAssignedVolunteer(rosa);
+
+        HelpRequest activeNew = createRequest(frank, charlestonLocation,
+                new ArrayList<Skill>(), Status.IN_PROGRESS);
+        activeNew.setAssignedVolunteer(rosa);
+
+        HelpRequest openUnassigned = createRequest(frank, charlestonLocation,
+                new ArrayList<Skill>(), Status.OPEN);
+
+        HelpRequest otherVolunteerRequest = createRequest(frank, charlestonLocation,
+                new ArrayList<Skill>(), Status.ASSIGNED);
+        otherVolunteerRequest.setAssignedVolunteer(other);
+
+        requestList.addRequest(pastFirst);
+        requestList.addRequest(activeOld);
+        requestList.addRequest(pastSecond);
+        requestList.addRequest(activeNew);
+        requestList.addRequest(openUnassigned);
+        requestList.addRequest(otherVolunteerRequest);
+
+        ArrayList<HelpRequest> results = system.getRequestsForVolunteer(rosa);
+        assertEquals(4, results.size());
+        assertSame(activeNew, results.get(0));
+        assertSame(activeOld, results.get(1));
+        assertSame(pastSecond, results.get(2));
+        assertSame(pastFirst, results.get(3));
+
+        assertTrue(system.getRequestsForVolunteer(null).isEmpty());
+    }
 }

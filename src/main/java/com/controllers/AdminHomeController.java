@@ -100,6 +100,18 @@ public class AdminHomeController {
     }
 
     /**
+     * Opens the shelter map screen from the bottom navigation bar.
+     */
+    @FXML
+    private void showMap() {
+        try {
+            App.openMap(null, "admin-home");
+        } catch (IOException e) {
+            showFeedback("The map could not be opened.", true);
+        }
+    }
+
+    /**
      * Opens the shared shelters search screen from the bottom navigation bar.
      */
     @FXML
