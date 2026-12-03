@@ -317,6 +317,11 @@ public class DataWriter extends DataConstants {
         }
         return commentsJSON;
     }
+/**
+     * Determines if the code is running in a JUnit test environment.
+     * @return true if running in a JUnit test, false otherwise
+     */
+
 
     private static String getFileWritingPath(String PATH_NAME, String JUNIT_PATH_NAME) {
 		try {

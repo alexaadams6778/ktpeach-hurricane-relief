@@ -3,9 +3,9 @@ package com.model;
 import java.io.BufferedReader;
 import java.io.FileReader;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
@@ -352,6 +352,10 @@ public class DataLoader extends DataConstants{
         return ret;
     }
 
+    /**
+     * Determines if the code is running in a JUnit test environment.
+     * @return true if running in a JUnit test, false otherwise
+     */
     private static BufferedReader getReaderFromFile(String fileName, String jsonFileName){
 		try {
 			if(isJUnitTest()){
