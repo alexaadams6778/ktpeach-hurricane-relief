@@ -299,9 +299,14 @@ final class GlobalNavigation {
         String target = destination(item);
         if (!App.hasView(target)) {
             showMessage(Alert.AlertType.INFORMATION, item.label, item.label + " is not available yet.", screen);
+            screen.requestFocus();
             return;
         }
         if (target.equals(currentPage)) {
+            if (item != section(currentPage)) {
+                showMessage(Alert.AlertType.INFORMATION, item.label, item.label + " is not available yet.", screen);
+                screen.requestFocus();
+            }
             return;
         }
         try {
