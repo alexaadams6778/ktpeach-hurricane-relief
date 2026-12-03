@@ -5,7 +5,6 @@ import java.util.stream.Stream;
 /** Shared display wording; the request itself remains in the model. */
 final class RequestDisplayController {
     private RequestDisplayController() { }
-    static String id(HelpRequest r) { return r.getRequestID().toString().substring(0, 8).toUpperCase(java.util.Locale.ROOT); }
     static String categories(HelpRequest r) {
         return r.getCategories().stream().map(category -> category.label).collect(Collectors.joining(" · "));
     }

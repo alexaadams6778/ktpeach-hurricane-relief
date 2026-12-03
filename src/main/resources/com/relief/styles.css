@@ -728,7 +728,6 @@
 
 /* Bounded request previews: full text remains on the detail page. */
 .requests-card-preview { -fx-font-size: 12px; -fx-text-fill: #687f78; -fx-font-weight: normal; }
-.requests-card-reference { -fx-font-size: 10px; -fx-text-fill: #687f78; }
 .requests-view-button { -fx-background-color: #e8efe5; -fx-background-radius: 9; -fx-border-radius: 9; -fx-padding: 7 10; -fx-font-size: 11px; -fx-text-fill: #17574d; }
 .requests-view-button:hover { -fx-background-color: #dce8d8; }
 
