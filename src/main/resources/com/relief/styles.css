@@ -32,6 +32,27 @@
 .brand-name { -fx-font-size: 16px; -fx-font-weight: bold; }
 .brand-subtitle { -fx-font-size: 7px; }
 .avatar { -fx-background-color: white; -fx-background-radius: 100; -fx-border-radius: 100; -fx-min-width: 34; -fx-min-height: 34; -fx-padding: 0; -fx-font-size: 11px; }
+.account-menu {
+    -fx-background-color: white;
+    -fx-background-insets: 0;
+    -fx-background-radius: 12;
+    -fx-border-color: #d7e1da;
+    -fx-border-radius: 12;
+    -fx-padding: 5;
+}
+.account-menu .menu-item {
+    -fx-padding: 8 12;
+    -fx-background-radius: 8;
+}
+.account-menu .menu-item:focused { -fx-background-color: #e8efe5; }
+.account-menu .menu-item > .label { -fx-text-fill: #173f39; }
+.account-menu .account-menu-identity:disabled { -fx-opacity: 1; }
+.account-menu .account-menu-identity > .label {
+    -fx-font-weight: bold;
+    -fx-max-width: 220;
+    -fx-wrap-text: true;
+}
+.account-menu .separator { -fx-padding: 2 8; }
 .greeting { -fx-font-size: 26px; -fx-font-weight: bold; }
 .muted { -fx-text-fill: #687f78; -fx-font-weight: normal; -fx-font-size: 12px; }
 .home-scroll, .home-scroll > .viewport { -fx-background-color: #f7f9f5; }
