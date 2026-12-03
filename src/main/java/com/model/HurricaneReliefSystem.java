@@ -295,18 +295,39 @@ public class HurricaneReliefSystem {
         currentRequest = request;
     }
 
+    /**
+     * Cancels and removes an active request owned by the current user,
+     * releasing any assigned volunteer and persisting the updated request list.
+     *
+     * @param id the ID of the request to cancel
+     * @throws IOException if persisting the updated request list fails
+     * @throws IllegalArgumentException if the request cannot be cancelled by this account
+     */
     public void cancelOwnRequest(java.util.UUID id) throws IOException {
         HelpRequest request = ownedEditableRequest(id);
-        Status previous = request.getStatus();
+        ArrayList<HelpRequest> all = requestList.getRequests();
+        int index = all.indexOf(request);
+        if (index < 0) {
+            throw new IllegalArgumentException("This request is not available for your account.");
+        }
         User volunteer = request.getAssignedVolunteer();
-        request.setStatus(Status.CANCELLED);
+        all.remove(index);
+        try {
+            DataWriter.saveRequestsChecked(all);
+        } catch (IOException e) {
+            all.add(index, request);
+            throw e;
+        }
+        finalizeCancelledRequest(request, volunteer);
+    }
+
+    private void finalizeCancelledRequest(HelpRequest request, User volunteer) {
         request.setAssignedVolunteer(null);
-        try { DataWriter.saveRequestsChecked(requestList.getRequests()); }
-        catch (IOException e) { request.setStatus(previous); request.setAssignedVolunteer(volunteer); throw e; }
+        if (volunteer instanceof Volunteer) ((Volunteer) volunteer).releaseRequest(request);
         if (request.getAuthor() instanceof Victim) ((Victim) request.getAuthor()).cancelRequest(request);
         if (currentUser instanceof Victim && currentUser != request.getAuthor()) ((Victim) currentUser).cancelRequest(request);
-        if (volunteer instanceof Volunteer) ((Volunteer) volunteer).releaseRequest(request);
-        currentRequest = request;
+        request.setStatus(Status.CANCELLED);
+        if (currentRequest == request) currentRequest = null;
     }
 
     private HelpRequest ownedEditableRequest(java.util.UUID id) {
@@ -737,7 +758,7 @@ public class HurricaneReliefSystem {
     }
 
     /**
-    * Cancels a help request when it belongs to the specified user.
+    * Cancels and removes a help request when it belongs to the specified user.
     * @param user the user requesting cancellation
     * @param request the request to cancel
     * @return true if the request was cancelled successfully
@@ -751,16 +772,12 @@ public class HurricaneReliefSystem {
             return false;
         }
 
-        request.setStatus(Status.CANCELLED);
-
-        if (request.getAuthor().getType().equalsIgnoreCase("Victim")) {
-            ((Victim) request.getAuthor()).cancelRequest(request);
+        User volunteer = request.getAssignedVolunteer();
+        if (!requestList.removeRequest(request)) {
+            return false;
         }
 
-        if (currentRequest == request) {
-            currentRequest = null;
-        }
-
+        finalizeCancelledRequest(request, volunteer);
         requestList.save();
         return true;
     }
