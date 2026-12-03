@@ -784,3 +784,32 @@
 .volunteer-export-button:hover { -fx-background-color: #e8efe5; }
 .volunteer-export-button:focused { -fx-border-color: #17574d; -fx-border-width: 1.5; }
 .volunteer-export-button:disabled { -fx-opacity: 0.6; }
+
+/* Volunteer requests list view. */
+.volunteer-banner-meta { -fx-text-fill: #d6e4de; -fx-font-size: 11px; -fx-font-weight: normal; }
+.volunteer-banner-button {
+    -fx-background-color: #f8c7ab;
+    -fx-background-radius: 10;
+    -fx-text-fill: #173f39;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-padding: 9 12;
+}
+.volunteer-banner-button:hover { -fx-background-color: #f3b998; }
+.volunteer-banner-button:focused { -fx-border-color: white; -fx-border-radius: 10; }
+.volunteer-open-badge {
+    -fx-background-color: #f0f5ef;
+    -fx-background-radius: 20;
+    -fx-padding: 5 11;
+    -fx-text-fill: #17574d;
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+}
+.volunteer-assigned-badge {
+    -fx-background-color: #17574d;
+    -fx-background-radius: 20;
+    -fx-padding: 5 11;
+    -fx-text-fill: white;
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+}

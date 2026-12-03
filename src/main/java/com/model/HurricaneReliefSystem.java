@@ -1104,6 +1104,42 @@ public class HurricaneReliefSystem {
     }
 
     /**
+     * Returns help requests assigned to the given volunteer, placing active
+     * assignments first followed by past assignments in newest-first order.
+     *
+     * @param volunteer the volunteer whose assignments are requested
+     * @return the list of requests assigned to the volunteer
+     */
+    public ArrayList<HelpRequest> getRequestsForVolunteer(Volunteer volunteer) {
+        ArrayList<HelpRequest> active = new ArrayList<HelpRequest>();
+        ArrayList<HelpRequest> past = new ArrayList<HelpRequest>();
+        if (volunteer == null) {
+            return active;
+        }
+        ArrayList<HelpRequest> all = requestList.getRequests();
+        for (int i = all.size() - 1; i >= 0; i--) {
+            HelpRequest request = all.get(i);
+            if (request == null) {
+                continue;
+            }
+            boolean assignedById = volunteer.getUserID() != null
+                    && request.getAssignedVolunteer() != null
+                    && volunteer.getUserID().equals(request.getAssignedVolunteer().getUserID());
+            boolean assignedByList = volunteer.getAssignedRequests().contains(request);
+            if (!assignedById && !assignedByList) {
+                continue;
+            }
+            if (request.isActiveAssignment()) {
+                active.add(request);
+            } else {
+                past.add(request);
+            }
+        }
+        active.addAll(past);
+        return active;
+    }
+
+    /**
      * Exports trip details for a volunteer's assigned request to the given file path.
      *
      * @param user the volunteer exporting trip details
