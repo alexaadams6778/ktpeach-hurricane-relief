@@ -187,6 +187,7 @@ public class HurricaneReliefSystemTest {
 
         assertTrue(cancelled);
         assertEquals(Status.CANCELLED, request.getStatus());
+        assertFalse(requestList.getRequests().contains(request));
         assertFalse(victim.getActiveRequests().contains(request));
     }
 
@@ -1157,5 +1158,61 @@ public class HurricaneReliefSystemTest {
         assertSame(pastFirst, results.get(3));
 
         assertTrue(system.getRequestsForVolunteer(null).isEmpty());
+    }
+
+    @Test
+    void testCancelOwnRequestRemovesRequestPersistsAndReleasesVolunteer() throws IOException {
+        Victim victim = createVictim("frank");
+        Volunteer volunteer = createVolunteer("rosa");
+        userList.getUsers().add(victim);
+        userList.getUsers().add(volunteer);
+        HelpRequest request = createRequest(victim, charlestonLocation,
+                new ArrayList<Skill>(), Status.OPEN);
+        victim.addActiveRequest(request);
+        requestList.addRequest(request);
+        assertTrue(system.volunteer(volunteer, request));
+        assertFalse(volunteer.isAvailable());
+
+        assertEquals(victim, system.login("frank", "password"));
+        assertTrue(system.viewOwnRequest(request.getRequestID()));
+
+        system.cancelOwnRequest(request.getRequestID());
+
+        assertFalse(requestList.getRequests().contains(request));
+        assertFalse(victim.getActiveRequests().contains(request));
+        assertTrue(volunteer.isAvailable());
+        assertFalse(volunteer.getAssignedRequests().contains(request));
+        assertNull(request.getAssignedVolunteer());
+        assertNull(system.getCurrentRequest());
+        assertNull(system.getViewedRequestForCurrentUser());
+        mockedDataWriter.verify(() -> DataWriter.saveRequestsChecked(requestList.getRequests()));
+    }
+
+    @Test
+    void testCancelOwnRequestRollsBackOnPersistenceFailure() {
+        Victim victim = createVictim("frank");
+        Volunteer volunteer = createVolunteer("rosa");
+        userList.getUsers().add(victim);
+        userList.getUsers().add(volunteer);
+        HelpRequest request = createRequest(victim, charlestonLocation,
+                new ArrayList<Skill>(), Status.OPEN);
+        victim.addActiveRequest(request);
+        requestList.addRequest(request);
+        assertTrue(system.volunteer(volunteer, request));
+
+        assertEquals(victim, system.login("frank", "password"));
+        assertTrue(system.viewOwnRequest(request.getRequestID()));
+
+        mockedDataWriter.when(() -> DataWriter.saveRequestsChecked(any()))
+                .thenThrow(new IOException("disk full"));
+
+        assertThrows(IOException.class, () -> system.cancelOwnRequest(request.getRequestID()));
+
+        assertTrue(requestList.getRequests().contains(request));
+        assertEquals(Status.ASSIGNED, request.getStatus());
+        assertEquals(volunteer, request.getAssignedVolunteer());
+        assertTrue(volunteer.getAssignedRequests().contains(request));
+        assertFalse(volunteer.isAvailable());
+        assertTrue(victim.getActiveRequests().contains(request));
     }
 }
