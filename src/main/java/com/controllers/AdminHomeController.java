@@ -64,14 +64,27 @@ public class AdminHomeController {
 
         HurricaneReliefSystem system = HurricaneReliefSystem.getInstance();
         User user = system.getCurrentUser();
-        if (!system.verifyShelterManager(user)) {
+        if (user == null) {
+            greetingLabel.setText("Hi!");
+            adminNameLabel.setText("Shelter Manager");
+            profileButton.setText("?");
+            profileButton.setAccessibleText("Open profile");
             shelterNameLabel.setText("No current shelter information");
             setShelterStatus("");
             return;
         }
 
+        if (!system.verifyShelterManager(user)) {
+            updateUserHeader(user, system.verifyAdmin(user) ? "System Admin" : "Account");
+            shelterNameLabel.setText("No assigned shelter");
+            setShelterStatus(system.verifyAdmin(user)
+                    ? "System administrators oversee all shelters."
+                    : "Sign in as a shelter manager to view incoming arrivals.");
+            return;
+        }
+
         ShelterManager manager = (ShelterManager) user;
-        updateManagerHeader(manager);
+        updateUserHeader(manager, "Shelter Manager");
 
         Shelter assignedShelter = system.getAssignedShelter(manager);
         updateShelterCard(assignedShelter);
@@ -131,17 +144,18 @@ public class AdminHomeController {
     }
 
     /**
-     * Updates the greeting, manager role subtitle, and initials avatar button.
+     * Updates the greeting, role subtitle, and initials avatar button.
      *
-     * @param manager the currently signed-in shelter manager
+     * @param user the currently signed-in user
+     * @param roleLabel the role label shown beside the user's name
      */
-    private void updateManagerHeader(ShelterManager manager) {
-        String firstName = clean(manager.getFirstName());
-        String lastName = clean(manager.getLastName());
+    private void updateUserHeader(User user, String roleLabel) {
+        String firstName = clean(user.getFirstName());
+        String lastName = clean(user.getLastName());
         String fullName = (firstName + " " + lastName).trim();
 
         greetingLabel.setText(firstName.isEmpty() ? "Hi!" : "Hi, " + firstName + ".");
-        adminNameLabel.setText(fullName.isEmpty() ? "Shelter Manager" : fullName + " · Shelter Manager");
+        adminNameLabel.setText(fullName.isEmpty() ? roleLabel : fullName + " · " + roleLabel);
 
         String initials = firstName.isEmpty() ? "" : firstName.substring(0, 1);
         if (!lastName.isEmpty()) {
@@ -447,9 +461,7 @@ public class AdminHomeController {
             if (!vehicle.isEmpty()) {
                 return name + " · " + vehicle;
             }
-            if (volunteer.hasVehicle()) {
-                return name + " · Vehicle available";
-            }
+            return name + (volunteer.hasVehicle() ? " · Vehicle available" : " · No vehicle listed");
         }
         return name;
     }
