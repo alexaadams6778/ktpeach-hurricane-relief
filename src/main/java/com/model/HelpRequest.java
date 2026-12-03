@@ -14,6 +14,7 @@ public class HelpRequest {
     private UUID requestID;
     private User author;
     private String description;
+    private String topic;
     private Location location;
     private boolean requiresCertification;
     private ArrayList<Skill> neededSkills;
@@ -28,6 +29,14 @@ public class HelpRequest {
     private User assignedVolunteer;
     private Shelter selectedShelter;
     private boolean requiresMedicalStaff;
+
+    public String getTopic() {
+        return topic;
+    }
+
+    void setTopic(String topic) {
+        this.topic = topic;
+    }
 
     /**
      * Creates a request using an existing ID, such as when loading saved data.

@@ -6,7 +6,10 @@ final class RequestDisplayController {
     private RequestDisplayController() { }
     static String id(HelpRequest r) { return r.getRequestID().toString().substring(0, 8).toUpperCase(java.util.Locale.ROOT); }
     static String support(HelpRequest r) {
-        String text = r.getNeededSkills().stream().map(s -> s.label).collect(Collectors.joining(" · "));
+        String topic = r.getTopic();
+        String text = r.getNeededSkills().stream().map(s -> s.label)
+                .filter(label -> !label.equals(topic)).collect(Collectors.joining(" · "));
+        if (topic != null) text = topic + (text.isEmpty() ? "" : " · " + text);
         if (r.requiresMedicalStaff()) text += (text.isEmpty() ? "" : " · ") + "Medical staff";
         if (r.requiresCertification()) text += (text.isEmpty() ? "" : " · ") + "Certified volunteer";
         return text.isEmpty() ? "General support" : text;

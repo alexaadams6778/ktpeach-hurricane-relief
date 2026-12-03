@@ -293,6 +293,7 @@ public class DataLoader extends DataConstants{
                 Urgency urgency = Urgency.valueOf((String)reqJSON.get(REQUEST_URGENCY));
 
                 HelpRequest request = new HelpRequest(requestID, author, description, location, requiresCertification, neededSkills, numberOfPeople, numberOfPets, petInfo, status, urgency);
+                request.setTopic((String) reqJSON.get(REQUEST_TOPIC));
 
                 JSONObject hurrJSON = (JSONObject)reqJSON.get(REQUEST_HURRICANEDATA);
                 if(hurrJSON != null) {

@@ -238,6 +238,20 @@ public class HurricaneReliefSystem {
             int people, int pets, String petInfo, ArrayList<Skill> skills, Urgency urgency,
             boolean medical, boolean certification) throws IOException {
         HelpRequest request = ownedEditableRequest(id);
+        updateOwnRequest(request, description, location, people, pets, petInfo, skills, urgency,
+                medical, certification, request.getTopic());
+    }
+
+    public void updateOwnRequest(java.util.UUID id, String description, Location location,
+            int people, int pets, String petInfo, ArrayList<Skill> skills, Urgency urgency,
+            boolean medical, boolean certification, String topic) throws IOException {
+        updateOwnRequest(ownedEditableRequest(id), description, location, people, pets, petInfo,
+                skills, urgency, medical, certification, topic);
+    }
+
+    private void updateOwnRequest(HelpRequest request, String description, Location location,
+            int people, int pets, String petInfo, ArrayList<Skill> skills, Urgency urgency,
+            boolean medical, boolean certification, String topic) throws IOException {
         if (description == null || description.isBlank()) throw new IllegalArgumentException("Describe the support you need.");
         if (people < 1 || pets < 0) throw new IllegalArgumentException("Include at least one person and zero or more pets.");
         if (urgency == null || skills == null || skills.contains(null)) throw new IllegalArgumentException("Choose valid support and urgency options.");
@@ -248,6 +262,7 @@ public class HurricaneReliefSystem {
             throw new IllegalArgumentException("Enter a street, city, two-letter state and valid ZIP code.");
         }
         String oldDescription = request.getDescription(), oldPets = request.getPetInfo();
+        String oldTopic = request.getTopic();
         Location oldLocation = request.getLocation();
         int oldPeople = request.getNumberOfPeople(), oldPetCount = request.getNumberOfPets();
         ArrayList<Skill> oldSkills = new ArrayList<>(request.getNeededSkills());
@@ -255,6 +270,7 @@ public class HurricaneReliefSystem {
         boolean oldMedical = request.requiresMedicalStaff(), oldCertification = request.requiresCertification();
         Shelter oldShelter = request.getSelectedShelter();
         request.setDescription(description.trim()); request.setLocation(location);
+        request.setTopic(topic);
         request.setNumberOfPeople(people); request.setNumberOfPets(pets);
         request.setPetInfo(pets == 0 || petInfo == null ? "" : petInfo.trim());
         request.setNeededSkills(skills); request.setUrgency(urgency);
@@ -268,6 +284,7 @@ public class HurricaneReliefSystem {
             DataWriter.saveRequestsChecked(requestList.getRequests());
         } catch (IOException e) {
             request.setDescription(oldDescription); request.setLocation(oldLocation);
+            request.setTopic(oldTopic);
             request.setNumberOfPeople(oldPeople); request.setNumberOfPets(oldPetCount);
             request.setPetInfo(oldPets); request.setNeededSkills(oldSkills); request.setUrgency(oldUrgency);
             request.setRequiresMedicalStaff(oldMedical); request.setRequiresCertification(oldCertification);
@@ -685,6 +702,15 @@ public class HurricaneReliefSystem {
                               boolean requiresCertification,
                               ArrayList<Skill> neededSkills, int numberOfPeople,
                               int numberOfPets, String petInfo, Status status, Urgency urgency) {
+        return addRequest(author, description, location, requiresCertification, neededSkills,
+                numberOfPeople, numberOfPets, petInfo, status, urgency, null);
+    }
+
+    public boolean addRequest(User author, String description, Location location,
+                              boolean requiresCertification,
+                              ArrayList<Skill> neededSkills, int numberOfPeople,
+                              int numberOfPets, String petInfo, Status status, Urgency urgency,
+                              String topic) {
         if (author == null || description == null || description.isBlank()
                 || location == null || numberOfPeople < 0 || numberOfPets < 0
                 || status == null || urgency == null) {
@@ -694,6 +720,7 @@ public class HurricaneReliefSystem {
         HelpRequest request = new HelpRequest(author, description, location,
                 requiresCertification, neededSkills, numberOfPeople,
                 numberOfPets, petInfo, status, urgency);
+        request.setTopic(topic);
 
         if (!requestList.addRequest(request)) {
             return false;

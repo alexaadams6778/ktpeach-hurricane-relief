@@ -12,6 +12,7 @@ import com.model.Urgency;
 import com.model.User;
 import com.relief.App;
 
+import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.control.Alert;
@@ -68,6 +69,14 @@ public class CreateRequestController {
     @FXML
     private void initialize() {
         showStep(1);
+    }
+
+    @FXML
+    private void selectSupportTopic(ActionEvent event) {
+        ToggleButton support = (ToggleButton) event.getSource();
+        if (support.isSelected()) {
+            topicGroup.selectToggle((ToggleButton) support.getUserData());
+        }
     }
 
     /**
@@ -308,7 +317,8 @@ public class CreateRequestController {
                 pets,
                 petInfoField.getText().trim(),
                 Status.OPEN,
-                Urgency.valueOf(urgencyLabel.toUpperCase()));
+                Urgency.valueOf(urgencyLabel.toUpperCase()),
+                topic);
 
         if (!saved) {
             showPreview("Request not saved",
