@@ -13,6 +13,8 @@ import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Date;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import com.location.Address;
@@ -889,5 +891,79 @@ public class HurricaneReliefSystemTest {
         assertTrue(shelter.getPets().isEmpty());
         assertFalse(volunteer.isAvailable());
         assertTrue(volunteer.getAssignedRequests().contains(request));
+    }
+
+    @Test
+    void testFindSheltersForCurrentUserFallsBackToAreaRankWhenDistancesNotCached() {
+        Victim victim = createVictim("frank");
+        userList.addUser(victim);
+        system.login("frank", "password");
+        system.setShelterSearchLocation(new Location("120 Broad Street", "Charleston", "SC", "29401"));
+
+        Shelter floridaShelter = new Shelter("Tallahassee Shelter",
+                new Location("1200 Civic Center Rd", "Tallahassee", "FL", "32301"),
+                100, 10, true, true, new ArrayList<Resource>());
+        Shelter stateShelter = new Shelter("Columbia Shelter",
+                new Location("500 Main St", "Columbia", "SC", "29201"),
+                100, 10, true, true, new ArrayList<Resource>());
+        Shelter zipShelter = new Shelter("Downtown Charleston Shelter",
+                new Location("50 Meeting St", "Charleston", "SC", "29401"),
+                100, 10, true, true, new ArrayList<Resource>());
+        shelterList.addShelter(floridaShelter);
+        shelterList.addShelter(stateShelter);
+        shelterList.addShelter(zipShelter);
+
+        ArrayList<Shelter> matches = system.findSheltersForCurrentUser(false, false, 1);
+
+        assertEquals(3, matches.size());
+        assertEquals(zipShelter.getShelterID(), matches.get(0).getShelterID());
+        assertEquals(stateShelter.getShelterID(), matches.get(1).getShelterID());
+        assertEquals(floridaShelter.getShelterID(), matches.get(2).getShelterID());
+    }
+
+    @Test
+    void testLoadShelterDistancesCachesMilesSortsClosestFirstAndClearsOnLocationChange() throws Exception {
+        Victim victim = createVictim("frank");
+        userList.addUser(victim);
+        system.login("frank", "password");
+        system.setShelterSearchLocation(new Location("120 Broad Street", "Charleston", "SC", "29401"));
+
+        Shelter fartherSameZip = new Shelter("Farther Same ZIP Shelter",
+                new Location("999 King St", "Charleston", "SC", "29401"),
+                100, 10, true, true, new ArrayList<Resource>());
+        Shelter closerOtherCity = new Shelter("Closer Mount Pleasant Shelter",
+                new Location("100 Coleman Blvd", "Mount Pleasant", "SC", "29464"),
+                100, 10, true, true, new ArrayList<Resource>());
+        Shelter closedShelter = new Shelter("Closed Shelter",
+                new Location("10 Broad St", "Charleston", "SC", "29401"),
+                100, 10, true, false, new ArrayList<Resource>());
+        shelterList.addShelter(fartherSameZip);
+        shelterList.addShelter(closerOtherCity);
+        shelterList.addShelter(closedShelter);
+
+        MapTools mapTools = mock(MapTools.class);
+        when(mapTools.getDrivingDistances(any(Address.class), any(List.class)))
+                .thenReturn(new double[] { 8046.72, 1931.2128 }); // 5.0 mi, 1.2 mi
+
+        Map<UUID, Double> loaded;
+        try (MockedStatic<MapTools> mockedMapTools = mockStatic(MapTools.class)) {
+            mockedMapTools.when(MapTools::getInstance).thenReturn(mapTools);
+            loaded = system.loadShelterDistancesForCurrentSearch();
+        }
+
+        assertTrue(system.hasCachedShelterDistances());
+        assertEquals(5.0, loaded.get(fartherSameZip.getShelterID()), 0.01);
+        assertEquals(1.2, system.getCachedShelterDistanceMiles(closerOtherCity), 0.01);
+        assertNull(system.getCachedShelterDistanceMiles(closedShelter));
+
+        ArrayList<Shelter> sorted = system.findSheltersForCurrentUser(false, false, 1);
+        assertEquals(2, sorted.size());
+        assertEquals(closerOtherCity.getShelterID(), sorted.get(0).getShelterID());
+        assertEquals(fartherSameZip.getShelterID(), sorted.get(1).getShelterID());
+
+        system.setShelterSearchLocation(new Location("200 King Street", "Charleston", "SC", "29401"));
+        assertFalse(system.hasCachedShelterDistances());
+        assertNull(system.getCachedShelterDistanceMiles(closerOtherCity));
+        assertEquals("200 King Street", system.getShelterSearchLocation().getAddress());
     }
 }
