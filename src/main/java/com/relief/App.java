@@ -100,7 +100,9 @@ public class App extends Application {
         mapDestination = destination;
         mapReturnPage = "shelter-details".equals(returnPage) || "shelters".equals(returnPage)
                 || "requests".equals(returnPage) || "volunteer-home".equals(returnPage)
-                || "admin-home".equals(returnPage)
+                || "admin-home".equals(returnPage) || "profile".equals(returnPage)
+                || "volunteer-request-details".equals(returnPage)
+                || "volunteer-assignment".equals(returnPage)
                 ? returnPage : getHomePage();
         setRoot("map");
     }
