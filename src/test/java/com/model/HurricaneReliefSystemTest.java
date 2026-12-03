@@ -966,4 +966,58 @@ public class HurricaneReliefSystemTest {
         assertNull(system.getCachedShelterDistanceMiles(closerOtherCity));
         assertEquals("200 King Street", system.getShelterSearchLocation().getAddress());
     }
+
+    @Test
+    void testGetAssignedShelterResolvesCanonicalShelterAndHandlesUnassigned() {
+        Shelter canonical = new Shelter("Military Magnet Academy Shelter",
+                charlestonLocation, 300, 45, true, true, new ArrayList<Resource>());
+        shelterList.addShelter(canonical);
+
+        Shelter staleCopy = new Shelter(canonical.getShelterID(),
+                "Military Magnet Academy Shelter", charlestonLocation,
+                300, 10, true, false, new ArrayList<Resource>());
+        ShelterManager manager = createShelterManager(staleCopy);
+
+        Shelter resolved = system.getAssignedShelter(manager);
+        assertSame(canonical, resolved);
+        assertEquals(255, resolved.getAvailableSpaces());
+        assertTrue(resolved.isOpen());
+
+        assertNull(system.getAssignedShelter(null));
+        assertNull(system.getAssignedShelter(createShelterManager(null)));
+    }
+
+    @Test
+    void testGetIncomingRequestsForManagerHandlesNullAndPreservesVolunteerVehicleDetails() {
+        Shelter canonical = new Shelter("Military Magnet Academy Shelter",
+                charlestonLocation, 300, 45, true, true, new ArrayList<Resource>());
+        shelterList.addShelter(canonical);
+
+        Shelter staleCopy = new Shelter(canonical.getShelterID(),
+                "Military Magnet Academy Shelter", charlestonLocation,
+                300, 45, true, true, new ArrayList<Resource>());
+        ShelterManager manager = createShelterManager(staleCopy);
+
+        Volunteer volunteer = createVolunteer("rosa");
+        volunteer.setVehicleDescription("Ford F-350 truck");
+        ArrayList<Skill> skills = new ArrayList<Skill>();
+        skills.add(Skill.TRANSPORTATION);
+        HelpRequest request = createRequest(createVictim("frank"),
+                charlestonLocation, skills, Status.OPEN);
+        request.setSelectedShelter(canonical);
+        requestList.addRequest(request);
+        assertTrue(system.volunteer(volunteer, request));
+        assertTrue(system.updateRequestStatus(volunteer, request));
+
+        ArrayList<HelpRequest> incoming = system.getIncomingRequestsForManager(manager);
+        assertEquals(1, incoming.size());
+        HelpRequest matched = incoming.get(0);
+        assertEquals(Status.IN_PROGRESS, matched.getStatus());
+        assertSame(volunteer, matched.getAssignedVolunteer());
+        assertEquals("Ford F-350 truck",
+                ((Volunteer) matched.getAssignedVolunteer()).getVehicleDescription());
+
+        assertTrue(system.getIncomingRequestsForManager(null).isEmpty());
+        assertTrue(system.getIncomingRequestsForManager(createShelterManager(null)).isEmpty());
+    }
 }
